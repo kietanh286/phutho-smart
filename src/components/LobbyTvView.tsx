@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   Home,
-  Landmark,
   Layers,
   MapPin,
   Maximize2,
@@ -131,9 +130,11 @@ export function LobbyTvView({
       {/* Top Header */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-[#b91c1c] border border-amber-300/60 flex items-center justify-center shrink-0">
-            <Landmark className="w-6 h-6 text-amber-200" strokeWidth={1.5} />
-          </div>
+          <img
+            src="/images/quoc-huy.png"
+            alt="Quốc huy Việt Nam"
+            className="w-11 h-11 object-contain shrink-0"
+          />
           <div>
             <div className="text-xs font-medium text-amber-300">
               Ủy ban nhân dân Phường Phú Thọ
@@ -179,9 +180,23 @@ export function LobbyTvView({
 
       {/* Main 12-col Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 flex-1">
-        {/* Left Sidebar: Map + Ward Info */}
-        <aside className="xl:col-span-2 flex flex-col gap-4">
-          <div className="relative flex-1 min-h-72 flex flex-col items-center justify-center p-1">
+        {/* Left Sidebar: Emblem + Title + Map + Ward Info */}
+        <aside className="xl:col-span-2 flex flex-col gap-3">
+          <div className="flex flex-col items-center text-center pt-1 pb-2 border-b border-white/10">
+            <img
+              src="/images/quoc-huy.png"
+              alt="Quốc huy Việt Nam"
+              className="w-16 h-16 object-contain mb-2"
+            />
+            <div className="text-xs font-semibold text-white leading-snug uppercase">
+              Ủy ban nhân dân
+            </div>
+            <div className="text-sm font-semibold text-white leading-snug uppercase">
+              Phường Phú Thọ
+            </div>
+          </div>
+
+          <div className="relative flex-1 min-h-64 flex flex-col items-center justify-center p-1">
             {/* Compass & Zoom */}
             <div className="w-full flex items-center justify-between text-xs text-slate-300 mb-1 px-1">
               <span className="inline-flex items-center gap-1 font-semibold text-sky-200">
