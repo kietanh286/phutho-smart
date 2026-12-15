@@ -7,7 +7,7 @@
 @media print {
   @page {
     size: A4 landscape;
-    margin: 14mm 14mm 14mm 20mm;
+    margin: 0;
   }
   .no-print {
     display: none !important;
@@ -24,6 +24,7 @@
   }
   .admin-report-font {
     font-family: "Times New Roman", Times, serif !important;
+    padding: 14mm 14mm 14mm 20mm !important;
   }
   thead {
     display: table-header-group;
