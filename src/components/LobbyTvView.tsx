@@ -180,11 +180,14 @@ export function LobbyTvView({
       {/* Main 12-col Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 flex-1">
         {/* Left Sidebar: Map + Ward Info */}
-        <aside className="xl:col-span-2 flex flex-col gap-5">
-          <div className="rounded-xl bg-[#0d213d] border border-white/10 p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-medium text-slate-300">
-                Địa giới hành chính
+        <aside className="xl:col-span-2 flex flex-col gap-4">
+          <div className="relative flex-1 min-h-72 flex flex-col items-center justify-center p-1">
+            {/* Compass & Zoom */}
+            <div className="w-full flex items-center justify-between text-xs text-slate-300 mb-1 px-1">
+              <span className="inline-flex items-center gap-1 font-semibold text-sky-200">
+                <span className="w-5 h-5 rounded-full border border-sky-400/50 flex items-center justify-center text-[10px]">
+                  N
+                </span>
               </span>
               <button
                 type="button"
@@ -196,20 +199,38 @@ export function LobbyTvView({
                 Phóng to
               </button>
             </div>
+
+            {/* Transparent Ward Map floating directly on dark navy */}
             <button
               type="button"
               onClick={() => setShowFullMap(true)}
-              className="w-full h-56 flex items-center justify-center rounded-lg bg-white border border-white/15 p-2 overflow-hidden cursor-pointer hover:opacity-95 transition-opacity"
+              className="relative w-full h-72 xl:h-80 flex items-center justify-center cursor-pointer group"
             >
               <img
-                src="/images/ban-do-phuong-phu-tho.png"
+                src="/images/ban-do-phuong-phu-tho-transparent.png"
                 alt="Bản đồ hành chính Phường Phú Thọ"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-contain drop-shadow-[0_0_14px_rgba(56,189,248,0.35)] group-hover:scale-[1.02] transition-transform duration-200"
               />
+              {/* Crisp white neighboring ward labels */}
+              <span className="pointer-events-none absolute top-4 left-2 text-[11px] font-medium text-sky-100/90">
+                P. Tân Hòa
+              </span>
+              <span className="pointer-events-none absolute top-14 right-1 text-[11px] font-medium text-sky-100/90">
+                P. Diên Hồng
+              </span>
+              <span className="pointer-events-none absolute top-1/2 left-0 -translate-y-4 text-[11px] font-medium text-sky-100/90">
+                P. Hòa Bình
+              </span>
+              <span className="pointer-events-none absolute bottom-12 left-1 text-[11px] font-medium text-sky-100/90">
+                P. Bình Thới
+              </span>
+              <span className="pointer-events-none absolute bottom-4 right-1 text-[11px] font-medium text-sky-100/90">
+                P. Minh Phụng
+              </span>
             </button>
           </div>
 
-          <div className="rounded-xl bg-[#0d213d] border border-white/10 p-4 flex-1 flex flex-col justify-between">
+          <div className="rounded-xl bg-[#0d213d] border border-white/10 p-4 flex flex-col justify-between">
             <div>
               <h3 className="text-xs font-medium text-slate-300 border-b border-white/10 pb-2.5 mb-3.5">
                 Thông tin chung
