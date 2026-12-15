@@ -536,46 +536,31 @@ export function DashboardApp() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64 print-full p-5 sm:p-6 space-y-5 max-w-screen-2xl">
-        {/* Mobile Nav Bar */}
-        <div className="no-print lg:hidden flex flex-wrap items-center gap-2 bg-[#0f2438] text-white p-3 rounded-xl">
-          <span className="font-semibold text-sm mr-auto">Phú Thọ Smart</span>
-          <button
-            onClick={() => setActiveTab('overview')}
-            className="px-2.5 py-1.5 text-xs rounded-lg bg-white/10"
-          >
-            Tổng quan
-          </button>
-          <button
-            onClick={() => setActiveTab('directory')}
-            className="px-2.5 py-1.5 text-xs rounded-lg bg-white/10"
-          >
-            Chỉ tiêu
-          </button>
-          <button
-            onClick={() => setActiveTab('directives')}
-            className="px-2.5 py-1.5 text-xs rounded-lg bg-white/10"
-          >
-            Chỉ đạo
-          </button>
-          <button
-            onClick={() => setActiveTab('updates')}
-            className="px-2.5 py-1.5 text-xs rounded-lg bg-white/10"
-          >
-            Cập nhật
-          </button>
-          <button
-            onClick={() => setTvMode(true)}
-            className="px-2.5 py-1.5 text-xs rounded-lg bg-sky-600"
-          >
-            TV Sảnh
-          </button>
-          <button
-            onClick={() => setShowSheetModal(true)}
-            className="px-2.5 py-1.5 text-xs rounded-lg bg-emerald-700"
-          >
-            Google Sheet
-          </button>
+      <main className="flex-1 lg:ml-64 print-full p-4 sm:p-6 pb-24 lg:pb-6 space-y-4 sm:space-y-5 max-w-screen-2xl">
+        {/* Mobile Sticky Top Bar */}
+        <div className="no-print lg:hidden sticky top-0 z-20 -mx-4 px-4 py-2.5 bg-[#0f2438] text-white flex items-center justify-between gap-2 border-b border-slate-800">
+          <div>
+            <div className="font-semibold text-sm leading-tight">Phú Thọ Smart</div>
+            <div className="text-[11px] text-slate-300">
+              {getPeriodLabel(selectedPeriod)}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setTvMode(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white/10 hover:bg-white/20"
+            >
+              <Tv className="w-3.5 h-3.5 text-sky-300" strokeWidth={1.5} />
+              TV Sảnh
+            </button>
+            <button
+              onClick={() => setShowSheetModal(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-700 hover:bg-emerald-600"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.5} />
+              Sheet
+            </button>
+          </div>
         </div>
 
         {/* Top Header */}
@@ -620,11 +605,11 @@ export function DashboardApp() {
         </header>
 
         {/* Filter & Action Toolbar */}
-        <div className="no-print bg-white p-3 rounded-xl border border-slate-200/90 flex flex-wrap items-center gap-2.5">
+        <div className="no-print bg-white p-3 rounded-xl border border-slate-200/90 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
           <select
             value={selectedPeriod}
             onChange={(e) => setSelectedPeriod(e.target.value as ReportPeriodKey)}
-            className="px-3 py-2 text-sm font-medium border border-slate-200 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+            className="w-full sm:w-auto px-3 py-2 text-sm font-medium border border-slate-200 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
           >
             {REPORT_PERIODS.map((p) => (
               <option key={p.key} value={p.key}>
@@ -636,7 +621,7 @@ export function DashboardApp() {
           <select
             value={selectedSector}
             onChange={(e) => setSelectedSector(e.target.value as SectorName | 'ALL')}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+            className="w-full sm:w-auto px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
           >
             <option value="ALL">Tất cả lĩnh vực</option>
             {SECTORS.map((s) => (
@@ -651,7 +636,7 @@ export function DashboardApp() {
             onChange={(e) =>
               setSelectedStatus(e.target.value as IndicatorStatus | 'ALL')
             }
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+            className="w-full sm:w-auto px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="dat_vuot">Đạt/Vượt</option>
@@ -663,7 +648,7 @@ export function DashboardApp() {
           <select
             value={selectedUnit}
             onChange={(e) => setSelectedUnit(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+            className="w-full sm:w-auto px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
           >
             <option value="ALL">Tất cả đơn vị chủ trì</option>
             {allUnits.map((u) => (
@@ -673,7 +658,7 @@ export function DashboardApp() {
             ))}
           </select>
 
-          <div className="relative flex-1 min-w-44">
+          <div className="relative col-span-2 sm:flex-1 sm:min-w-44">
             <Search
               className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
               strokeWidth={1.5}
@@ -689,7 +674,7 @@ export function DashboardApp() {
 
           <button
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg transition-colors cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" strokeWidth={1.5} />
             Xuất CSV
@@ -697,7 +682,7 @@ export function DashboardApp() {
 
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer"
           >
             <Printer className="w-4 h-4" strokeWidth={1.5} />
             In báo cáo
@@ -1012,7 +997,67 @@ export function DashboardApp() {
             </div>
 
             <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
-              <div className="overflow-x-auto">
+              {/* Mobile card list */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {unitUpdateStats.map((u) => (
+                  <div key={u.unit} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-slate-900 flex items-center gap-2">
+                          <Building2
+                            className="w-4 h-4 text-slate-400 shrink-0"
+                            strokeWidth={1.5}
+                          />
+                          {u.unit}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5 pl-6">
+                          {u.focalPerson}
+                        </div>
+                      </div>
+                      {u.missingCount > 0 ? (
+                        <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium tabular-nums bg-amber-50 text-amber-900 border border-amber-200">
+                          <AlertTriangle
+                            className="w-3.5 h-3.5 text-amber-600"
+                            strokeWidth={1.5}
+                          />
+                          Thiếu {u.missingCount}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          Đủ 100%
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums pt-1">
+                      <span>
+                        Đã cập nhật: <strong className="text-emerald-700">{u.updatedCount}/{u.total}</strong>
+                      </span>
+                      <span>Gần nhất: {u.latestAt}</span>
+                    </div>
+                    {u.missingCount > 0 && (
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <span className="text-xs text-amber-800">
+                          Chưa nhập: {u.missingCodes.join(', ')}
+                        </span>
+                        <button
+                          onClick={() => {
+                            setRemindedUnit(u.unit);
+                            setTimeout(() => setRemindedUnit(null), 3000);
+                          }}
+                          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          {remindedUnit === u.unit ? 'Đã gửi nhắc' : 'Nhắc nộp'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
                     <tr>
@@ -1089,6 +1134,56 @@ export function DashboardApp() {
         )}
       </main>
 
+      {/* Mobile Bottom Tab Bar */}
+      <nav className="no-print fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white border-t border-slate-200 grid grid-cols-4 h-16">
+        <button
+          onClick={() => setActiveTab('overview')}
+          className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            activeTab === 'overview' ? 'text-[#0f4c81]' : 'text-slate-500'
+          }`}
+        >
+          <LayoutDashboard className="w-4 h-4" strokeWidth={1.75} />
+          <span>Tổng quan</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('directory')}
+          className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            activeTab === 'directory' ? 'text-[#0f4c81]' : 'text-slate-500'
+          }`}
+        >
+          <ListChecks className="w-4 h-4" strokeWidth={1.75} />
+          <span>Chỉ tiêu</span>
+        </button>
+        <button
+          onClick={() => setActiveTab('directives')}
+          className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            activeTab === 'directives' ? 'text-[#0f4c81]' : 'text-slate-500'
+          }`}
+        >
+          <Flag className="w-4 h-4" strokeWidth={1.75} />
+          <span>Chỉ đạo</span>
+          {counts.cham_chua_dat + counts.nguy_co_cham > 0 && (
+            <span className="absolute top-1.5 right-4 px-1.5 min-w-4 h-4 rounded-full bg-red-600 text-white text-[10px] tabular-nums flex items-center justify-center">
+              {counts.cham_chua_dat + counts.nguy_co_cham}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => setActiveTab('updates')}
+          className={`relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            activeTab === 'updates' ? 'text-[#0f4c81]' : 'text-slate-500'
+          }`}
+        >
+          <Clock className="w-4 h-4" strokeWidth={1.75} />
+          <span>Cập nhật</span>
+          {counts.missingUpdate > 0 && (
+            <span className="absolute top-1.5 right-4 px-1.5 min-w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[10px] font-semibold tabular-nums flex items-center justify-center">
+              {counts.missingUpdate}
+            </span>
+          )}
+        </button>
+      </nav>
+
       {selectedIndicator && (
         <IndicatorDetailModal
           indicator={selectedIndicator}
@@ -1123,7 +1218,57 @@ function IndicatorTable({
   detailed?: boolean;
 }) {
   return (
-    <div className="overflow-x-auto">
+    <>
+      {/* Mobile card list */}
+      <div className="md:hidden divide-y divide-slate-100">
+        {items.map((ind) => {
+          const e = ind.periodEntries[period];
+          const meta = STATUS_META[e.status];
+          return (
+            <div
+              key={ind.code}
+              onClick={() => onSelect(ind.code)}
+              className="p-4 active:bg-slate-50 cursor-pointer space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold tabular-nums text-slate-600">
+                  {ind.code} · {ind.leadUnit}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1.5 font-medium ${meta.textClass}`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${meta.dotClass}`} />
+                  {meta.label}
+                </span>
+              </div>
+              <div className="font-medium text-sm text-slate-900">{ind.name}</div>
+              <div className="text-xs text-slate-600 line-clamp-2">{e.resultText}</div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
+                <span>KH: {ind.target2026Text}</span>
+                <span className="font-semibold tabular-nums text-slate-800">
+                  {e.completionRate !== null ? `${e.completionRate}% mục tiêu` : '-'}
+                </span>
+              </div>
+              {!e.isUpdatedForPeriod && (
+                <div className="pt-1">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                    <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    Chưa nhập kỳ {period}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {items.length === 0 && (
+          <div className="px-4 py-10 text-center text-sm text-slate-500">
+            Không tìm thấy chỉ tiêu phù hợp với bộ lọc
+          </div>
+        )}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden md:block overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
           <tr>
@@ -1202,6 +1347,7 @@ function IndicatorTable({
           )}
         </tbody>
       </table>
-    </div>
+      </div>
+    </>
   );
 }

@@ -32,8 +32,8 @@ export function StatusDonutChart({
   let accumulated = 0;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-      <div className="relative w-44 h-44 shrink-0">
+    <div className="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-6">
+      <div className="relative w-36 h-36 sm:w-44 sm:h-44 shrink-0">
         <svg viewBox="0 0 160 160" className="w-full h-full -rotate-90">
           <circle
             cx="80"
@@ -83,7 +83,7 @@ export function StatusDonutChart({
         </div>
       </div>
 
-      <div className="space-y-2.5 text-sm">
+      <div className="grid grid-cols-2 sm:grid-cols-1 gap-x-5 gap-y-2.5 text-sm w-full sm:w-auto">
         {segments.map((seg) => {
           const pct =
             total > 0
@@ -253,8 +253,8 @@ export function TrendLineChart({
   const gridTicks = [0, 25, 50, 75, 100];
 
   return (
-    <div className="w-full overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
+    <div className="w-full overflow-x-auto pb-1">
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[460px] h-auto">
         {gridTicks.map((tick) => {
           const y = padTop + chartH - (tick / 100) * chartH;
           return (

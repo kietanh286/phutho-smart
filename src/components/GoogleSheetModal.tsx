@@ -78,9 +78,9 @@ export function GoogleSheetModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
-        <div className="px-6 py-4 bg-[#0f2942] text-white flex items-center justify-between">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="bg-white rounded-t-2xl sm:rounded-xl shadow-2xl max-w-3xl w-full max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-[#0f2942] text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
             <div>
@@ -100,7 +100,7 @@ export function GoogleSheetModal({
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-6 text-sm">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 text-sm">
           {/* Bước 1: Tải biểu mẫu */}
           <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
