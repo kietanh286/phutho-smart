@@ -395,60 +395,41 @@ export function DashboardApp() {
     }
   };
 
-  const handleExportCsv = () => {
-    const headers = [
-      'Mã chỉ tiêu',
-      'Tên chỉ tiêu',
-      'Nhóm lĩnh vực',
-      'Đơn vị tính',
-      'Mục tiêu năm 2026',
-      'Kết quả thực hiện',
-      'Tỷ lệ hoàn thành (%)',
-      'Kỳ báo cáo',
-      'Thời hạn hoàn thành',
-      'Đơn vị chủ trì',
-      'Đơn vị phối hợp',
-      'Nguồn dữ liệu/minh chứng',
-      'Mức độ hoàn thành',
-      'Khó khăn vướng mắc',
-      'Nội dung cần chỉ đạo',
-      'Trạng thái nộp kỳ',
-    ];
-    const escapeCsv = (val: string | number | null | undefined) => {
-      const s = String(val ?? '').replace(/"/g, '""');
-      return `"${s}"`;
-    };
+  const handleExportExcel = async () => {
     const rows = filteredIndicators.map((ind) => {
       const e = ind.periodEntries[selectedPeriod];
-      return [
-        ind.code,
-        ind.name,
-        ind.sector,
-        ind.unit,
-        ind.target2026Text,
-        e.resultText,
-        e.completionRate ?? '',
-        getPeriodLabel(selectedPeriod),
-        ind.deadline,
-        ind.leadUnit,
-        ind.coordinatingUnits,
-        e.evidence ?? ind.defaultEvidence,
-        STATUS_META[e.status].label,
-        e.difficulties ?? '',
-        e.directiveNeeded ?? '',
-        e.isUpdatedForPeriod ? 'Đã nhập kỳ này' : 'Chưa nhập kỳ này (dữ liệu cũ)',
-      ]
-        .map(escapeCsv)
-        .join(',');
+      return {
+        code: ind.code,
+        name: ind.name,
+        sector: ind.sector,
+        unit: ind.unit,
+        target2026Text: ind.target2026Text,
+        resultText: e.resultText,
+        completionRate: e.completionRate,
+        deadline: ind.deadline,
+        leadUnit: ind.leadUnit,
+        coordinatingUnits: ind.coordinatingUnits,
+        evidence: e.evidence ?? ind.defaultEvidence,
+        statusLabel: STATUS_META[e.status].label,
+        difficulties: e.difficulties ?? 'Không',
+        directiveNeeded: e.directiveNeeded ?? '',
+      };
     });
 
-    const bom = '\uFEFF';
-    const csvContent = bom + [headers.map(escapeCsv).join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const res = await fetch('/api/export-report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        periodLabel: getPeriodLabel(selectedPeriod),
+        rows,
+      }),
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `BaoCao_ChiTieu_PhuTho_${selectedPeriod}_2026.csv`;
+    a.download = `BaoCao_ChiTieu_KTXH_PhuTho_${selectedPeriod}_2026.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -576,7 +557,8 @@ export function DashboardApp() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64 print-full p-4 sm:p-6 pb-24 lg:pb-6 space-y-4 sm:space-y-5 max-w-screen-2xl">
+      <main className="flex-1 lg:ml-64 print-full p-4 sm:p-6 pb-24 lg:pb-6 max-w-screen-2xl">
+        <div className="print:hidden space-y-4 sm:space-y-5">
         {/* Mobile Sticky Top Bar */}
         <div className="no-print lg:hidden sticky top-0 z-20 -mx-4 px-4 py-2.5 bg-[#0f2438] text-white flex items-center justify-between gap-2 border-b border-slate-800">
           <div>
@@ -715,11 +697,11 @@ export function DashboardApp() {
           </div>
 
           <button
-            onClick={handleExportCsv}
+            onClick={handleExportExcel}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" strokeWidth={1.5} />
-            Xuất CSV
+            Xuất Excel
           </button>
 
           <button
@@ -1164,6 +1146,131 @@ export function DashboardApp() {
             </div>
           </div>
         )}
+        </div>
+
+        {/* ==================== BẢN IN CHUẨN HÀNH CHÍNH (NGHỊ ĐỊNH 30/2020/NĐ-CP) ==================== */}
+        <section className="hidden print:block admin-report-font text-black text-[13pt] leading-snug">
+          {/* Quốc hiệu & Cơ quan ban hành */}
+          <div className="grid grid-cols-12 gap-4 mb-5">
+            <div className="col-span-5 text-center">
+              <div className="font-bold uppercase text-[11.5pt]">
+                ỦY BAN NHÂN DÂN PHƯỜNG PHÚ THỌ
+              </div>
+              <div className="font-bold uppercase text-[11.5pt]">
+                VĂN PHÒNG HĐND VÀ UBND
+              </div>
+              <div className="w-36 h-[1px] bg-black mx-auto mt-1 mb-1.5" />
+              <div className="text-[11.5pt]">Số: ……… /BC-VP</div>
+            </div>
+
+            <div className="col-span-7 text-center">
+              <div className="font-bold uppercase text-[11.5pt]">
+                CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
+              </div>
+              <div className="font-bold text-[12pt]">
+                Độc lập - Tự do - Hạnh phúc
+              </div>
+              <div className="w-48 h-[1px] bg-black mx-auto mt-1 mb-1.5" />
+              <div className="italic text-[11.5pt]">
+                Phú Thọ, ngày …… tháng …… năm 2026
+              </div>
+            </div>
+          </div>
+
+          {/* Tên báo cáo */}
+          <div className="text-center mb-4">
+            <div className="font-bold uppercase text-[14pt]">
+              BÁO CÁO
+            </div>
+            <div className="font-bold text-[13pt] mt-0.5">
+              Kết quả thực hiện các chỉ tiêu phát triển Kinh tế - Xã hội năm 2026
+            </div>
+            <div className="italic text-[12pt] mt-0.5">
+              (Kỳ báo cáo: {getPeriodLabel(selectedPeriod)})
+            </div>
+            <div className="w-40 h-[1px] bg-black mx-auto mt-1.5" />
+          </div>
+
+          {/* Tóm tắt nhanh */}
+          <div className="text-[11.5pt] mb-3">
+            Tổng số chỉ tiêu theo dõi: <strong>{counts.total}</strong> chỉ tiêu; trong đó:
+            Đạt/Vượt: <strong>{counts.dat_vuot}</strong> ({achievedPct}%);
+            Đúng tiến độ: <strong>{counts.dung_tien_do}</strong>;
+            Nguy cơ chậm: <strong>{counts.nguy_co_cham}</strong>;
+            Chậm/Chưa đạt: <strong>{counts.cham_chua_dat}</strong>.
+          </div>
+
+          {/* Bảng tổng hợp chuẩn hành chính */}
+          <table className="w-full border-collapse text-[10.5pt]">
+            <thead>
+              <tr className="bg-slate-100">
+                <th className="border border-black px-2 py-1.5 text-center w-10">TT</th>
+                <th className="border border-black px-2 py-1.5 text-center w-16">Mã</th>
+                <th className="border border-black px-2 py-1.5 text-left">Tên chỉ tiêu</th>
+                <th className="border border-black px-2 py-1.5 text-center w-16">ĐVT</th>
+                <th className="border border-black px-2 py-1.5 text-left w-32">Kế hoạch 2026</th>
+                <th className="border border-black px-2 py-1.5 text-left">Kết quả thực hiện</th>
+                <th className="border border-black px-2 py-1.5 text-center w-16">Tỷ lệ</th>
+                <th className="border border-black px-2 py-1.5 text-left w-28">Đơn vị chủ trì</th>
+                <th className="border border-black px-2 py-1.5 text-left w-28">Đánh giá</th>
+                <th className="border border-black px-2 py-1.5 text-left w-44">Khó khăn / Đề xuất chỉ đạo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredIndicators.map((ind, idx) => {
+                const e = ind.periodEntries[selectedPeriod];
+                const noteParts = [
+                  e.difficulties && e.difficulties !== 'Không' ? `Khó khăn: ${e.difficulties}` : '',
+                  e.directiveNeeded ? `Đề xuất: ${e.directiveNeeded}` : '',
+                ].filter(Boolean);
+                return (
+                  <tr key={ind.code}>
+                    <td className="border border-black px-2 py-1.5 text-center">{idx + 1}</td>
+                    <td className="border border-black px-2 py-1.5 text-center">{ind.code}</td>
+                    <td className="border border-black px-2 py-1.5 font-semibold">{ind.name}</td>
+                    <td className="border border-black px-2 py-1.5 text-center">{ind.unit}</td>
+                    <td className="border border-black px-2 py-1.5">{ind.target2026Text}</td>
+                    <td className="border border-black px-2 py-1.5">{e.resultText}</td>
+                    <td className="border border-black px-2 py-1.5 text-center">
+                      {e.completionRate !== null ? `${e.completionRate}%` : '-'}
+                    </td>
+                    <td className="border border-black px-2 py-1.5">{ind.leadUnit}</td>
+                    <td className="border border-black px-2 py-1.5">{STATUS_META[e.status].label}</td>
+                    <td className="border border-black px-2 py-1.5 text-[10pt]">
+                      {noteParts.join(' — ') || 'Không'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {/* Nơi nhận & Chữ ký (Nghị định 30/2020/NĐ-CP) */}
+          <div className="grid grid-cols-12 gap-4 mt-6 break-inside-avoid text-[11pt]">
+            <div className="col-span-6">
+              <div className="font-bold italic">Nơi nhận:</div>
+              <div className="text-[10pt] leading-relaxed mt-1">
+                - Thường trực Đảng ủy, HĐND phường;<br />
+                - Chủ tịch, các Phó Chủ tịch UBND phường;<br />
+                - Các phòng, ban, đơn vị thuộc phường;<br />
+                - Lưu: VT, VP.
+              </div>
+            </div>
+            <div className="col-span-6 text-center">
+              <div className="font-bold uppercase">
+                TM. ỦY BAN NHÂN DÂN
+              </div>
+              <div className="font-bold uppercase">
+                KT. CHỦ TỊCH
+              </div>
+              <div className="font-bold uppercase">
+                PHÓ CHỦ TỊCH
+              </div>
+              <div className="h-20" />
+              <div className="font-bold">……………………………………</div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Mobile Bottom Tab Bar */}
