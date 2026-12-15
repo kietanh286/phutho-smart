@@ -287,70 +287,112 @@ export function DashboardApp() {
     );
   };
 
-  const handleSyncFromAppsScript = async (
-    url: string
+  const applyImportedPayload = (data: {
+    activePeriod?: string;
+    rows?: {
+      code?: string;
+      numericValue?: number | null;
+      resultText?: string;
+      completionRate?: number | null;
+      statusLabel?: string;
+      isUpdatedForPeriod?: boolean;
+      updatedAt?: string;
+      updatedBy?: string;
+      evidence?: string;
+      difficulties?: string;
+      directiveNeeded?: string;
+    }[];
+  }) => {
+    const periodKey: ReportPeriodKey = REPORT_PERIODS.some(
+      (p) => p.key === data.activePeriod
+    )
+      ? (data.activePeriod as ReportPeriodKey)
+      : selectedPeriod;
+    const rows = data.rows || [];
+    setIndicators((prev) =>
+      prev.map((item) => {
+        const matched = rows.find((r) => r.code === item.code);
+        if (!matched) return item;
+        let mappedStatus = item.periodEntries[periodKey].status;
+        if (matched.statusLabel === 'Đạt/Vượt') mappedStatus = 'dat_vuot';
+        else if (matched.statusLabel === 'Đúng tiến độ') mappedStatus = 'dung_tien_do';
+        else if (matched.statusLabel === 'Nguy cơ chậm') mappedStatus = 'nguy_co_cham';
+        else if (matched.statusLabel === 'Chậm/Chưa đạt') mappedStatus = 'cham_chua_dat';
+
+        return {
+          ...item,
+          periodEntries: {
+            ...item.periodEntries,
+            [periodKey]: {
+              ...item.periodEntries[periodKey],
+              numericValue: matched.numericValue ?? null,
+              resultText: matched.resultText || item.periodEntries[periodKey].resultText,
+              completionRate: matched.completionRate ?? null,
+              status: mappedStatus,
+              isUpdatedForPeriod: Boolean(matched.isUpdatedForPeriod),
+              updatedAt: matched.updatedAt || undefined,
+              updatedBy: matched.updatedBy || item.focalPerson,
+              evidence: matched.evidence || item.defaultEvidence,
+              difficulties: matched.difficulties || 'Không',
+              directiveNeeded: matched.directiveNeeded || '',
+            },
+          },
+        };
+      })
+    );
+    setSelectedPeriod(periodKey);
+    return { periodKey, count: rows.length };
+  };
+
+  const handleSyncFromSheetLink = async (
+    sheetUrl: string
   ): Promise<{ ok: boolean; message: string }> => {
     try {
-      const res = await fetch(url);
-      if (!res.ok) {
-        return { ok: false, message: `Lỗi HTTP ${res.status} khi kết nối Apps Script` };
-      }
+      const res = await fetch('/api/import-sheet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ googleSheetUrl: sheetUrl }),
+      });
       const data = await res.json();
-      if (!data || !Array.isArray(data.rows)) {
-        return {
-          ok: false,
-          message: 'Dữ liệu trả về không đúng định dạng JSON của Code.gs',
-        };
+      if (!res.ok) {
+        return { ok: false, message: data.error || 'Không đọc được link Google Sheet' };
       }
-      const periodKey: ReportPeriodKey = REPORT_PERIODS.some(
-        (p) => p.key === data.activePeriod
-      )
-        ? (data.activePeriod as ReportPeriodKey)
-        : selectedPeriod;
-      setIndicators((prev) =>
-        prev.map((item) => {
-          const matched = data.rows.find(
-            (r: { code?: string }) => r.code === item.code
-          );
-          if (!matched) return item;
-          let mappedStatus = item.periodEntries[periodKey].status;
-          if (matched.statusLabel === 'Đạt/Vượt') mappedStatus = 'dat_vuot';
-          else if (matched.statusLabel === 'Đúng tiến độ') mappedStatus = 'dung_tien_do';
-          else if (matched.statusLabel === 'Nguy cơ chậm') mappedStatus = 'nguy_co_cham';
-          else if (matched.statusLabel === 'Chậm/Chưa đạt') mappedStatus = 'cham_chua_dat';
-
-          return {
-            ...item,
-            periodEntries: {
-              ...item.periodEntries,
-              [periodKey]: {
-                ...item.periodEntries[periodKey],
-                numericValue: matched.numericValue ?? null,
-                resultText: matched.resultText || item.periodEntries[periodKey].resultText,
-                completionRate: matched.completionRate ?? null,
-                status: mappedStatus,
-                isUpdatedForPeriod: Boolean(matched.isUpdatedForPeriod),
-                updatedAt: matched.updatedAt || undefined,
-                updatedBy: matched.updatedBy || item.focalPerson,
-                evidence: matched.evidence || item.defaultEvidence,
-                difficulties: matched.difficulties || 'Không',
-                directiveNeeded: matched.directiveNeeded || '',
-              },
-            },
-          };
-        })
-      );
-      setSelectedPeriod(periodKey);
+      const { periodKey, count } = applyImportedPayload(data);
       return {
         ok: true,
-        message: `Đã đồng bộ thành công ${data.rows.length} chỉ tiêu từ Google Sheet (Kỳ ${periodKey})`,
+        message: `Đã đồng bộ thành công ${count} chỉ tiêu từ Google Sheet (Kỳ ${periodKey})`,
       };
     } catch (err) {
       return {
         ok: false,
-        message: `Không thể kết nối tới Apps Script URL: ${
-          err instanceof Error ? err.message : 'Lỗi mạng'
-        }`,
+        message: `Lỗi kết nối: ${err instanceof Error ? err.message : 'Lỗi mạng'}`,
+      };
+    }
+  };
+
+  const handleImportExcelFile = async (
+    file: File
+  ): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/import-sheet', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { ok: false, message: data.error || 'Không đọc được file Excel' };
+      }
+      const { periodKey, count } = applyImportedPayload(data);
+      return {
+        ok: true,
+        message: `Đã nhập thành công ${count} chỉ tiêu từ file ${file.name} (Kỳ ${periodKey})`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        message: `Lỗi đọc file: ${err instanceof Error ? err.message : 'Không xác định'}`,
       };
     }
   };
@@ -1199,7 +1241,8 @@ export function DashboardApp() {
           onClose={() => setShowSheetModal(false)}
           onUpdateConfig={setSyncConfig}
           onOpenNewPeriod={handleOpenNewPeriod}
-          onSyncFromAppsScript={handleSyncFromAppsScript}
+          onSyncFromSheetLink={handleSyncFromSheetLink}
+          onImportExcelFile={handleImportExcelFile}
         />
       )}
     </div>
