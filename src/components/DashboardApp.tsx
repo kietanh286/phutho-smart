@@ -3,8 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  Building2,
-  CheckCircle2,
   Clock,
   Download,
   FileSpreadsheet,
@@ -609,13 +607,13 @@ export function DashboardApp() {
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="text-xs font-medium text-slate-500">
-              Trung tâm thông tin điều hành · UBND Phường Phú Thọ
+              UBND Phường Phú Thọ
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 mt-1">
-              Tổng quan kinh tế – xã hội năm 2026
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 mt-0.5">
+              Tổng quan kinh tế – xã hội 2026
             </h1>
             <p className="text-sm text-slate-600 mt-0.5">
-              Theo dõi kết quả, tiến độ thực hiện 30 chỉ tiêu và trách nhiệm cập nhật của các đơn vị
+              Theo dõi 30 chỉ tiêu và tiến độ cập nhật của các đơn vị
             </p>
           </div>
 
@@ -633,15 +631,17 @@ export function DashboardApp() {
             )}
             <button
               onClick={() => setShowSheetModal(true)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                 syncConfig.mode === 'google_sheet'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
+              title="Bấm để nạp dữ liệu từ Google Sheet / Excel hoặc mở kỳ mới"
             >
+              <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.5} />
               {syncConfig.mode === 'google_sheet'
-                ? 'Đang đồng bộ Google Sheet'
-                : 'Dữ liệu mô phỏng'}
+                ? 'Nguồn: Google Sheet'
+                : 'Nguồn: Dữ liệu mô phỏng'}
             </button>
           </div>
         </header>
@@ -898,7 +898,7 @@ export function DashboardApp() {
                     05 / Danh mục chỉ tiêu và trách nhiệm thực hiện
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Bấm vào một chỉ tiêu để xem đầy đủ 15 trường thông tin, tiến độ tháng/quý hoặc cập nhật số liệu mô phỏng
+                    Bấm vào từng chỉ tiêu để xem chi tiết hoặc cập nhật số liệu
                   </p>
                 </div>
                 <span className="text-xs font-medium tabular-nums text-slate-500">
@@ -920,10 +920,10 @@ export function DashboardApp() {
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">
-                  Danh mục 30 chỉ tiêu KTXH năm 2026 (15 trường thông tin)
+                  Danh mục 30 chỉ tiêu KTXH năm 2026
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Bấm vào từng dòng để xem chi tiết nguồn minh chứng, khó khăn, nội dung chỉ đạo và cập nhật số liệu kỳ {getPeriodLabel(selectedPeriod)}
+                  Bấm vào từng dòng để xem chi tiết 15 trường thông tin và cập nhật số liệu ({getPeriodLabel(selectedPeriod)})
                 </p>
               </div>
             </div>
@@ -941,10 +941,10 @@ export function DashboardApp() {
           <div className="space-y-4">
             <div className="bg-white rounded-xl p-5 border border-slate-200/90">
               <h2 className="text-base font-semibold text-slate-900">
-                Cảnh báo tiến độ và nội dung cần tập trung chỉ đạo ({directiveIndicators.length} chỉ tiêu)
+                Nội dung cần tập trung chỉ đạo ({directiveIndicators.length} chỉ tiêu)
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Tổng hợp riêng các chỉ tiêu Chậm/Chưa đạt và Nguy cơ chậm để Văn phòng tham mưu lãnh đạo UBND phường chỉ đạo xử lý
+                Các chỉ tiêu chậm tiến độ và đề xuất chỉ đạo xử lý
               </p>
             </div>
 
@@ -1023,10 +1023,10 @@ export function DashboardApp() {
             <div className="bg-white rounded-xl p-5 border border-slate-200/90 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">
-                  Theo dõi trách nhiệm cập nhật dữ liệu — {getPeriodLabel(selectedPeriod)}
+                  Tiến độ cập nhật dữ liệu — {getPeriodLabel(selectedPeriod)}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Phát hiện sớm các đơn vị chưa nhập kết quả kỳ báo cáo hiện tại để nhắc nhở kịp thời, tránh hiển thị số liệu cũ
+                  Theo dõi các đơn vị đã nhập hoặc chưa nhập số liệu kỳ hiện tại
                 </p>
               </div>
               <button
@@ -1045,14 +1045,10 @@ export function DashboardApp() {
                   <div key={u.unit} className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-semibold text-slate-900 flex items-center gap-2">
-                          <Building2
-                            className="w-4 h-4 text-slate-400 shrink-0"
-                            strokeWidth={1.5}
-                          />
+                        <div className="font-semibold text-slate-900">
                           {u.unit}
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5 pl-6">
+                        <div className="text-xs text-slate-500 mt-0.5">
                           {u.focalPerson}
                         </div>
                       </div>
@@ -1065,8 +1061,8 @@ export function DashboardApp() {
                           Thiếu {u.missingCount}
                         </span>
                       ) : (
-                        <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <span className="shrink-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                           Đủ 100%
                         </span>
                       )}
@@ -1116,13 +1112,7 @@ export function DashboardApp() {
                     {unitUpdateStats.map((u) => (
                       <tr key={u.unit} className="hover:bg-slate-50 transition-colors">
                         <td className="px-4 py-3 font-medium text-slate-900">
-                          <div className="flex items-center gap-2">
-                            <Building2
-                              className="w-4 h-4 text-slate-400"
-                              strokeWidth={1.5}
-                            />
-                            {u.unit}
-                          </div>
+                          {u.unit}
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-600">{u.focalPerson}</td>
                         <td className="px-4 py-3 text-center font-medium tabular-nums">
@@ -1142,7 +1132,7 @@ export function DashboardApp() {
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                               Đủ 100%
                             </span>
                           )}

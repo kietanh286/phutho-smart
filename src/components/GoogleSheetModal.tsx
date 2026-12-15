@@ -5,11 +5,9 @@ import {
   X,
   Download,
   FileSpreadsheet,
-  Link2,
   RefreshCw,
   CheckCircle2,
   AlertCircle,
-  CalendarPlus,
   Upload,
 } from 'lucide-react';
 import { ReportPeriodKey, SyncConfig } from '@/types/indicator';
@@ -143,8 +141,7 @@ export function GoogleSheetModal({
 
           {/* Bước 2: Mở kỳ cập nhật dữ liệu mới */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-            <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-              <CalendarPlus className="w-4 h-4 text-[#0f4c81]" strokeWidth={1.5} />
+            <h3 className="font-semibold text-slate-900">
               2. Mở kỳ báo cáo mới (Không cần tạo lại file)
             </h3>
             <p className="text-xs text-slate-600">
@@ -197,8 +194,7 @@ export function GoogleSheetModal({
 
           {/* Bước 3: Lấy dữ liệu từ Google Sheet hoặc File Excel */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-            <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-              <Link2 className="w-4 h-4 text-[#0f4c81]" strokeWidth={1.5} />
+            <h3 className="font-semibold text-slate-900">
               3. Đọc dữ liệu từ Google Sheet hoặc file Excel
             </h3>
 

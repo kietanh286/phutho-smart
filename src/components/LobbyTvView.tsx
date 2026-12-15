@@ -4,14 +4,11 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
   Home,
   Layers,
   MapPin,
   Maximize2,
   Minimize2,
-  ShieldAlert,
-  TrendingUp,
   Users,
   X,
   ZoomIn,
@@ -285,11 +282,6 @@ export function LobbyTvView({
                 </div>
               </div>
             </div>
-
-            <div className="mt-4 pt-3 border-t border-white/10 text-xs text-slate-400 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span>Hiển thị tại sảnh UBND</span>
-            </div>
           </div>
         </aside>
 
@@ -362,9 +354,8 @@ export function LobbyTvView({
               <div className="text-3xl font-semibold tabular-nums text-white mt-1.5">
                 {achievedPct.toFixed(1).replace('.', ',')}%
               </div>
-              <div className="text-xs tabular-nums text-slate-400 flex items-center gap-1 mt-1">
-                <TrendingUp className="w-3.5 h-3.5 text-sky-400" strokeWidth={1.5} />
-                TB: {avgCompletion.toFixed(1).replace('.', ',')}%
+              <div className="text-xs tabular-nums text-slate-400 mt-1">
+                TB tiến độ: {avgCompletion.toFixed(1).replace('.', ',')}%
               </div>
             </div>
           </div>
@@ -422,8 +413,7 @@ export function LobbyTvView({
         {/* Right Column: Focus Directives */}
         <aside className="xl:col-span-3 flex flex-col">
           <div className="rounded-xl bg-[#0d213d] border border-white/10 p-5 flex-1 flex flex-col gap-4">
-            <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
-              <ShieldAlert className="w-4 h-4 text-red-400" strokeWidth={1.5} />
+            <div className="border-b border-white/10 pb-3">
               <h3 className="text-sm font-semibold text-white">Trọng tâm chỉ đạo</h3>
             </div>
 
@@ -497,11 +487,8 @@ export function LobbyTvView({
               </div>
               <ul className="space-y-2.5 text-xs text-slate-300 leading-relaxed">
                 {directives.map((d, idx) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <CheckCircle2
-                      className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
-                      strokeWidth={1.5}
-                    />
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 mt-1.5" />
                     <span>{d}</span>
                   </li>
                 ))}
