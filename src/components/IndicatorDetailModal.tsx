@@ -1,0 +1,352 @@
+'use client';
+
+import React, { useState } from 'react';
+import { X, AlertTriangle, CheckCircle2, Clock, Save } from 'lucide-react';
+import {
+  IndicatorItem,
+  IndicatorStatus,
+  PeriodEntry,
+  ReportPeriodKey,
+} from '@/types/indicator';
+import {
+  evaluateIndicatorStatus,
+  getPeriodLabel,
+  REPORT_PERIODS,
+  STATUS_META,
+} from '@/lib/status-engine';
+
+interface Props {
+  indicator: IndicatorItem;
+  activePeriod: ReportPeriodKey;
+  onClose: () => void;
+  onSaveUpdate: (code: string, period: ReportPeriodKey, entry: PeriodEntry) => void;
+}
+
+export function IndicatorDetailModal({
+  indicator,
+  activePeriod,
+  onClose,
+  onSaveUpdate,
+}: Props) {
+  const current = indicator.periodEntries[activePeriod];
+  const [numericInput, setNumericInput] = useState<string>(
+    current.numericValue !== null ? String(current.numericValue) : ''
+  );
+  const [resultText, setResultText] = useState<string>(current.resultText);
+  const [evidence, setEvidence] = useState<string>(
+    current.evidence || indicator.defaultEvidence
+  );
+  const [difficulties, setDifficulties] = useState<string>(
+    current.difficulties || 'Không'
+  );
+  const [directiveNeeded, setDirectiveNeeded] = useState<string>(
+    current.directiveNeeded || ''
+  );
+  const [manualStatus, setManualStatus] = useState<IndicatorStatus | 'auto'>(
+    current.status
+  );
+  const [updatedBy, setUpdatedBy] = useState<string>(
+    current.updatedBy || indicator.focalPerson
+  );
+
+  const parsedNumeric =
+    numericInput.trim() === '' ? null : Number(numericInput.replace(',', '.'));
+  const autoEval = evaluateIndicatorStatus({
+    nature: indicator.nature,
+    numericValue: Number.isNaN(parsedNumeric) ? null : parsedNumeric,
+    target2026Numeric: indicator.target2026Numeric,
+    period: activePeriod,
+    qualitativePassed: manualStatus === 'dat_vuot',
+  });
+
+  const finalStatus = manualStatus === 'auto' ? autoEval.status : manualStatus;
+  const meta = STATUS_META[finalStatus];
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    const now = new Date();
+    const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+      2,
+      '0'
+    )}-${String(now.getDate()).padStart(2, '0')} ${String(
+      now.getHours()
+    ).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    onSaveUpdate(indicator.code, activePeriod, {
+      period: activePeriod,
+      numericValue: Number.isNaN(parsedNumeric) ? null : parsedNumeric,
+      resultText,
+      completionRate: autoEval.completionRate,
+      status: finalStatus,
+      isUpdatedForPeriod: true,
+      updatedAt: timestamp,
+      updatedBy,
+      evidence,
+      difficulties,
+      directiveNeeded,
+    });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+        {/* Header */}
+        <div className="px-6 py-4 bg-[#0f2942] text-white flex items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs text-sky-300 font-semibold">
+              <span className="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/30">
+                {indicator.code}
+              </span>
+              <span>{indicator.sector}</span>
+              <span>•</span>
+              <span>Kỳ: {getPeriodLabel(activePeriod)}</span>
+            </div>
+            <h2 className="text-lg font-bold mt-1">{indicator.name}</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="Đóng"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6 overflow-y-auto space-y-6">
+          {!current.isUpdatedForPeriod && (
+            <div className="flex items-start gap-3 p-3.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-sm">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-bold">
+                  Cảnh báo: Đơn vị chưa nhập kết quả cho kỳ {getPeriodLabel(activePeriod)}
+                </div>
+                <div className="text-xs mt-0.5 text-amber-800">
+                  Hệ thống đang tạm hiển thị dữ liệu kỳ trước để tránh trống bảng. Vui lòng cập nhật số liệu mới bên dưới.
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Thông tin cố định do Văn phòng quản trị */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+            <div>
+              <span className="text-slate-500 block">Mục tiêu / Kế hoạch 2026</span>
+              <span className="font-bold text-slate-900 text-sm">
+                {indicator.target2026Text}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Đơn vị tính & Thời hạn</span>
+              <span className="font-semibold text-slate-800">
+                {indicator.unit} • Hạn: {indicator.deadline}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Tần suất báo cáo</span>
+              <span className="font-semibold text-slate-800">
+                {indicator.reportingFrequency}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Đơn vị chủ trì</span>
+              <span className="font-bold text-slate-900">{indicator.leadUnit}</span>
+            </div>
+            <div className="md:col-span-2">
+              <span className="text-slate-500 block">Đơn vị phối hợp</span>
+              <span className="font-medium text-slate-800">
+                {indicator.coordinatingUnits}
+              </span>
+            </div>
+          </div>
+
+          {/* Form cập nhật số liệu mô phỏng (Phần của đơn vị) */}
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide">
+                Cập nhật số liệu kỳ {getPeriodLabel(activePeriod)}
+              </h3>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${meta.bgClass} ${meta.textClass} ${meta.borderClass}`}
+              >
+                <span className={`w-2 h-2 rounded-full ${meta.dotClass}`} />
+                {meta.label}
+                {autoEval.completionRate !== null && ` (${autoEval.completionRate}%)`}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Kết quả bằng số ({indicator.unit})
+                </label>
+                <input
+                  type="text"
+                  value={numericInput}
+                  onChange={(e) => {
+                    setNumericInput(e.target.value);
+                    setManualStatus('auto');
+                  }}
+                  placeholder={`Mục tiêu: ${indicator.target2026Numeric}`}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Diễn giải kết quả thực hiện
+                </label>
+                <input
+                  type="text"
+                  value={resultText}
+                  onChange={(e) => setResultText(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nguồn dữ liệu / Minh chứng
+                </label>
+                <input
+                  type="text"
+                  value={evidence}
+                  onChange={(e) => setEvidence(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Đánh giá trạng thái
+                  </label>
+                  <select
+                    value={manualStatus}
+                    onChange={(e) =>
+                      setManualStatus(e.target.value as IndicatorStatus | 'auto')
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white"
+                  >
+                    <option value="auto">Tự động theo công thức</option>
+                    <option value="dat_vuot">Đạt/Vượt</option>
+                    <option value="dung_tien_do">Đúng tiến độ</option>
+                    <option value="nguy_co_cham">Nguy cơ chậm</option>
+                    <option value="cham_chua_dat">Chậm/Chưa đạt</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Đầu mối cập nhật
+                  </label>
+                  <input
+                    type="text"
+                    value={updatedBy}
+                    onChange={(e) => setUpdatedBy(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Khó khăn, vướng mắc
+                </label>
+                <textarea
+                  rows={2}
+                  value={difficulties}
+                  onChange={(e) => setDifficulties(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nội dung cần chỉ đạo / Đề xuất
+                </label>
+                <textarea
+                  rows={2}
+                  value={directiveNeeded}
+                  onChange={(e) => setDirectiveNeeded(e.target.value)}
+                  placeholder="Nhập đề xuất trình lãnh đạo UBND phường chỉ đạo..."
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                {current.isUpdatedForPeriod ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>
+                      Cập nhật gần nhất: {current.updatedAt} bởi {current.updatedBy}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Clock className="w-4 h-4 text-amber-600" />
+                    <span>Chưa có lượt cập nhật cho kỳ này</span>
+                  </>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  Lưu cập nhật kỳ {activePeriod}
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {/* Tiến độ qua các tháng/quý */}
+          <div>
+            <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+              Diễn biến tiến độ qua các kỳ báo cáo năm 2026
+            </h4>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {REPORT_PERIODS.map((p) => {
+                const entry = indicator.periodEntries[p.key];
+                const st = STATUS_META[entry.status];
+                return (
+                  <div
+                    key={p.key}
+                    className={`p-2.5 rounded-lg border text-xs ${
+                      p.key === activePeriod
+                        ? 'border-sky-500 bg-sky-50/50 ring-1 ring-sky-400'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-bold text-slate-700">
+                      <span>{p.shortLabel}</span>
+                      <span
+                        className="w-2 h-2 rounded-full"
+                        style={{ backgroundColor: st.colorHex }}
+                        title={st.label}
+                      />
+                    </div>
+                    <div className="text-[11px] text-slate-600 mt-1 line-clamp-2">
+                      {entry.resultText}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

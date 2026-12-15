@@ -1,0 +1,1207 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  Flag,
+  LayoutDashboard,
+  ListChecks,
+  Printer,
+  RefreshCw,
+  Search,
+  Send,
+  Tv,
+} from 'lucide-react';
+import {
+  IndicatorItem,
+  IndicatorStatus,
+  PeriodEntry,
+  ReportPeriodKey,
+  SectorName,
+  SyncConfig,
+} from '@/types/indicator';
+import { createInitialIndicators, WARD_INFO } from '@/lib/seed-indicators';
+import {
+  getPeriodLabel,
+  getPeriodMonthIndex,
+  MONTHLY_TREND_KEYS,
+  REPORT_PERIODS,
+  SECTORS,
+  STATUS_META,
+} from '@/lib/status-engine';
+import {
+  SectorProgressBars,
+  SectorStat,
+  StatusDonutChart,
+  TrendLineChart,
+  TrendPoint,
+} from './Charts';
+import { IndicatorDetailModal } from './IndicatorDetailModal';
+import { LobbyTvView } from './LobbyTvView';
+import { GoogleSheetModal } from './GoogleSheetModal';
+
+type NavTab = 'overview' | 'directory' | 'directives' | 'updates';
+
+export function DashboardApp() {
+  const [indicators, setIndicators] = useState<IndicatorItem[]>(() =>
+    createInitialIndicators()
+  );
+  const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [tvMode, setTvMode] = useState(false);
+  const [showSheetModal, setShowSheetModal] = useState(false);
+  const [selectedCode, setSelectedCode] = useState<string | null>(null);
+
+  const [syncConfig, setSyncConfig] = useState<SyncConfig>({
+    activePeriod: 'T6',
+    periodDeadline: '28/06/2026',
+    googleSheetUrl: '',
+    appsScriptUrl: '',
+    lastSyncedAt: null,
+    mode: 'simulation',
+  });
+
+  // Bộ lọc
+  const [selectedPeriod, setSelectedPeriod] = useState<ReportPeriodKey>('T6');
+  const [selectedSector, setSelectedSector] = useState<SectorName | 'ALL'>('ALL');
+  const [selectedStatus, setSelectedStatus] = useState<IndicatorStatus | 'ALL'>('ALL');
+  const [selectedUnit, setSelectedUnit] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [remindedUnit, setRemindedUnit] = useState<string | null>(null);
+  const hydratedRef = useRef(false);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        const savedIndicators = localStorage.getItem('phutho_indicators_2026');
+        const savedConfig = localStorage.getItem('phutho_sync_config_2026');
+        if (savedIndicators) {
+          const parsed = JSON.parse(savedIndicators);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setIndicators(parsed);
+          }
+        }
+        if (savedConfig) {
+          const parsedCfg = JSON.parse(savedConfig) as SyncConfig;
+          setSyncConfig(parsedCfg);
+          if (parsedCfg.activePeriod) {
+            setSelectedPeriod(parsedCfg.activePeriod);
+          }
+        }
+      } catch {
+        // Ignore invalid localStorage data
+      } finally {
+        hydratedRef.current = true;
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    try {
+      localStorage.setItem('phutho_indicators_2026', JSON.stringify(indicators));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [indicators]);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    try {
+      localStorage.setItem('phutho_sync_config_2026', JSON.stringify(syncConfig));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [syncConfig]);
+
+  const allUnits = useMemo(() => {
+    return Array.from(new Set(indicators.map((i) => i.leadUnit)));
+  }, [indicators]);
+
+  // Lọc danh sách hiển thị
+  const filteredIndicators = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return indicators.filter((ind) => {
+      if (selectedSector !== 'ALL' && ind.sector !== selectedSector) return false;
+      if (selectedUnit !== 'ALL' && ind.leadUnit !== selectedUnit) return false;
+      const entry = ind.periodEntries[selectedPeriod];
+      if (selectedStatus !== 'ALL' && entry?.status !== selectedStatus) return false;
+      if (q) {
+        const hay = `${ind.code} ${ind.name} ${ind.leadUnit} ${ind.sector}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [indicators, selectedPeriod, selectedSector, selectedStatus, selectedUnit, searchQuery]);
+
+  // Thống kê tổng quan (theo kỳ đã chọn & bộ lọc lĩnh vực nếu có)
+  const scopedForStats = useMemo(() => {
+    return indicators.filter((ind) => {
+      if (selectedSector !== 'ALL' && ind.sector !== selectedSector) return false;
+      if (selectedUnit !== 'ALL' && ind.leadUnit !== selectedUnit) return false;
+      return true;
+    });
+  }, [indicators, selectedSector, selectedUnit]);
+
+  const counts = useMemo(() => {
+    const res = {
+      total: scopedForStats.length,
+      dat_vuot: 0,
+      dung_tien_do: 0,
+      nguy_co_cham: 0,
+      cham_chua_dat: 0,
+      missingUpdate: 0,
+    };
+    scopedForStats.forEach((ind) => {
+      const e = ind.periodEntries[selectedPeriod];
+      if (!e) return;
+      res[e.status]++;
+      if (!e.isUpdatedForPeriod) res.missingUpdate++;
+    });
+    return res;
+  }, [scopedForStats, selectedPeriod]);
+
+  const achievedPct =
+    counts.total > 0
+      ? ((counts.dat_vuot / counts.total) * 100).toFixed(2).replace('.', ',')
+      : '0,00';
+
+  const sectorStats: SectorStat[] = useMemo(() => {
+    return SECTORS.map((sec) => {
+      const items = indicators.filter((i) => i.sector === sec);
+      const st: SectorStat = {
+        sector: sec,
+        total: items.length,
+        dat_vuot: 0,
+        dung_tien_do: 0,
+        nguy_co_cham: 0,
+        cham_chua_dat: 0,
+      };
+      items.forEach((i) => {
+        const s = i.periodEntries[selectedPeriod]?.status;
+        if (s) st[s]++;
+      });
+      return st;
+    });
+  }, [indicators, selectedPeriod]);
+
+  // Xu hướng qua các tháng (T1..kỳ hiện tại hoặc tối thiểu 6 tháng đầu năm)
+  const trendPoints: TrendPoint[] = useMemo(() => {
+    const monthIdx = getPeriodMonthIndex(selectedPeriod);
+    const sliceEnd = Math.max(monthIdx, 6);
+    const keys = MONTHLY_TREND_KEYS.slice(0, sliceEnd);
+    return keys.map((k) => {
+      const pMeta = REPORT_PERIODS.find((r) => r.key === k);
+      const total = indicators.length || 1;
+      const passed = indicators.filter(
+        (i) => i.periodEntries[k]?.status === 'dat_vuot'
+      ).length;
+      return {
+        label: pMeta?.shortLabel ?? k,
+        rate: Math.round((passed / total) * 10000) / 100,
+      };
+    });
+  }, [indicators, selectedPeriod]);
+
+  // Phân hệ d: Tiến độ cập nhật theo đơn vị
+  const unitUpdateStats = useMemo(() => {
+    return allUnits.map((unit) => {
+      const unitItems = indicators.filter((i) => i.leadUnit === unit);
+      const updatedItems = unitItems.filter(
+        (i) => i.periodEntries[selectedPeriod]?.isUpdatedForPeriod
+      );
+      const missingItems = unitItems.filter(
+        (i) => !i.periodEntries[selectedPeriod]?.isUpdatedForPeriod
+      );
+      const latestAt = updatedItems
+        .map((i) => i.periodEntries[selectedPeriod]?.updatedAt || '')
+        .sort()
+        .pop();
+      return {
+        unit,
+        focalPerson: unitItems[0]?.focalPerson || '',
+        total: unitItems.length,
+        updatedCount: updatedItems.length,
+        missingCount: missingItems.length,
+        missingCodes: missingItems.map((m) => m.code),
+        latestAt: latestAt || 'Chưa cập nhật',
+      };
+    });
+  }, [allUnits, indicators, selectedPeriod]);
+
+  // Phân hệ c: Trọng tâm chỉ đạo
+  const directiveIndicators = useMemo(() => {
+    return filteredIndicators.filter((i) => {
+      const s = i.periodEntries[selectedPeriod]?.status;
+      return s === 'cham_chua_dat' || s === 'nguy_co_cham';
+    });
+  }, [filteredIndicators, selectedPeriod]);
+
+  const selectedIndicator = useMemo(
+    () => indicators.find((i) => i.code === selectedCode) ?? null,
+    [indicators, selectedCode]
+  );
+
+  // Handlers
+  const handleSaveIndicatorUpdate = (
+    code: string,
+    period: ReportPeriodKey,
+    entry: PeriodEntry
+  ) => {
+    setIndicators((prev) =>
+      prev.map((item) => {
+        if (item.code !== code) return item;
+        return {
+          ...item,
+          periodEntries: {
+            ...item.periodEntries,
+            [period]: entry,
+          },
+        };
+      })
+    );
+  };
+
+  const handleOpenNewPeriod = (period: ReportPeriodKey, deadline: string) => {
+    setSyncConfig((prev) => ({
+      ...prev,
+      activePeriod: period,
+      periodDeadline: deadline,
+    }));
+    setSelectedPeriod(period);
+    setIndicators((prev) =>
+      prev.map((item) => ({
+        ...item,
+        periodEntries: {
+          ...item.periodEntries,
+          [period]: {
+            ...item.periodEntries[period],
+            isUpdatedForPeriod: false,
+          },
+        },
+      }))
+    );
+  };
+
+  const handleSyncFromAppsScript = async (
+    url: string
+  ): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        return { ok: false, message: `Lỗi HTTP ${res.status} khi kết nối Apps Script` };
+      }
+      const data = await res.json();
+      if (!data || !Array.isArray(data.rows)) {
+        return {
+          ok: false,
+          message: 'Dữ liệu trả về không đúng định dạng JSON của Code.gs',
+        };
+      }
+      const periodKey: ReportPeriodKey = REPORT_PERIODS.some(
+        (p) => p.key === data.activePeriod
+      )
+        ? (data.activePeriod as ReportPeriodKey)
+        : selectedPeriod;
+      setIndicators((prev) =>
+        prev.map((item) => {
+          const matched = data.rows.find(
+            (r: { code?: string }) => r.code === item.code
+          );
+          if (!matched) return item;
+          let mappedStatus = item.periodEntries[periodKey].status;
+          if (matched.statusLabel === 'Đạt/Vượt') mappedStatus = 'dat_vuot';
+          else if (matched.statusLabel === 'Đúng tiến độ') mappedStatus = 'dung_tien_do';
+          else if (matched.statusLabel === 'Nguy cơ chậm') mappedStatus = 'nguy_co_cham';
+          else if (matched.statusLabel === 'Chậm/Chưa đạt') mappedStatus = 'cham_chua_dat';
+
+          return {
+            ...item,
+            periodEntries: {
+              ...item.periodEntries,
+              [periodKey]: {
+                ...item.periodEntries[periodKey],
+                numericValue: matched.numericValue ?? null,
+                resultText: matched.resultText || item.periodEntries[periodKey].resultText,
+                completionRate: matched.completionRate ?? null,
+                status: mappedStatus,
+                isUpdatedForPeriod: Boolean(matched.isUpdatedForPeriod),
+                updatedAt: matched.updatedAt || undefined,
+                updatedBy: matched.updatedBy || item.focalPerson,
+                evidence: matched.evidence || item.defaultEvidence,
+                difficulties: matched.difficulties || 'Không',
+                directiveNeeded: matched.directiveNeeded || '',
+              },
+            },
+          };
+        })
+      );
+      setSelectedPeriod(periodKey);
+      return {
+        ok: true,
+        message: `Đã đồng bộ thành công ${data.rows.length} chỉ tiêu từ Google Sheet (Kỳ ${periodKey})`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        message: `Không thể kết nối tới Apps Script URL: ${
+          err instanceof Error ? err.message : 'Lỗi mạng'
+        }`,
+      };
+    }
+  };
+
+  const handleExportCsv = () => {
+    const headers = [
+      'Mã chỉ tiêu',
+      'Tên chỉ tiêu',
+      'Nhóm lĩnh vực',
+      'Đơn vị tính',
+      'Mục tiêu năm 2026',
+      'Kết quả thực hiện',
+      'Tỷ lệ hoàn thành (%)',
+      'Kỳ báo cáo',
+      'Thời hạn hoàn thành',
+      'Đơn vị chủ trì',
+      'Đơn vị phối hợp',
+      'Nguồn dữ liệu/minh chứng',
+      'Mức độ hoàn thành',
+      'Khó khăn vướng mắc',
+      'Nội dung cần chỉ đạo',
+      'Trạng thái nộp kỳ',
+    ];
+    const escapeCsv = (val: string | number | null | undefined) => {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    };
+    const rows = filteredIndicators.map((ind) => {
+      const e = ind.periodEntries[selectedPeriod];
+      return [
+        ind.code,
+        ind.name,
+        ind.sector,
+        ind.unit,
+        ind.target2026Text,
+        e.resultText,
+        e.completionRate ?? '',
+        getPeriodLabel(selectedPeriod),
+        ind.deadline,
+        ind.leadUnit,
+        ind.coordinatingUnits,
+        e.evidence ?? ind.defaultEvidence,
+        STATUS_META[e.status].label,
+        e.difficulties ?? '',
+        e.directiveNeeded ?? '',
+        e.isUpdatedForPeriod ? 'Đã nhập kỳ này' : 'Chưa nhập kỳ này (dữ liệu cũ)',
+      ]
+        .map(escapeCsv)
+        .join(',');
+    });
+
+    const bom = '\uFEFF';
+    const csvContent = bom + [headers.map(escapeCsv).join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BaoCao_ChiTieu_PhuTho_${selectedPeriod}_2026.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (tvMode) {
+    return (
+      <LobbyTvView
+        indicators={indicators}
+        activePeriod={selectedPeriod}
+        sectorStats={sectorStats}
+        trendPoints={trendPoints}
+        counts={counts}
+        onExitTv={() => setTvMode(false)}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex bg-[#f6f7f9]">
+      {/* Left Sidebar */}
+      <aside className="no-print w-64 bg-[#0f2438] text-slate-200 flex flex-col justify-between shrink-0 fixed inset-y-0 left-0 z-30 hidden lg:flex border-r border-slate-800">
+        <div>
+          <div className="px-5 py-5 border-b border-white/10">
+            <div className="text-base font-semibold tracking-tight text-white">
+              Phú Thọ Smart
+            </div>
+            <div className="text-xs text-slate-400 mt-0.5">
+              Quản trị điều hành 2026
+            </div>
+          </div>
+
+          <nav className="p-3 space-y-1 text-sm">
+            <button
+              onClick={() => setActiveTab('overview')}
+              className={`w-full h-9 flex items-center gap-2.5 px-3 rounded-lg font-medium transition-colors cursor-pointer ${
+                activeTab === 'overview'
+                  ? 'bg-white/12 text-white'
+                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>Tổng quan điều hành</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('directory')}
+              className={`w-full h-9 flex items-center gap-2.5 px-3 rounded-lg font-medium transition-colors cursor-pointer ${
+                activeTab === 'directory'
+                  ? 'bg-white/12 text-white'
+                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <ListChecks className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>Danh mục chỉ tiêu</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('directives')}
+              className={`w-full h-9 flex items-center justify-between px-3 rounded-lg font-medium transition-colors cursor-pointer ${
+                activeTab === 'directives'
+                  ? 'bg-white/12 text-white'
+                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Flag className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>Nội dung cần chỉ đạo</span>
+              </span>
+              {counts.cham_chua_dat + counts.nguy_co_cham > 0 && (
+                <span className="text-xs tabular-nums font-medium text-amber-300">
+                  {counts.cham_chua_dat + counts.nguy_co_cham}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('updates')}
+              className={`w-full h-9 flex items-center justify-between px-3 rounded-lg font-medium transition-colors cursor-pointer ${
+                activeTab === 'updates'
+                  ? 'bg-white/12 text-white'
+                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>Tiến độ cập nhật</span>
+              </span>
+              {counts.missingUpdate > 0 && (
+                <span className="text-xs tabular-nums font-medium text-amber-300">
+                  {counts.missingUpdate}
+                </span>
+              )}
+            </button>
+
+            <div className="pt-4 mt-4 border-t border-white/10 space-y-1">
+              <div className="px-3 pb-1 text-xs font-medium text-slate-400">
+                Trình chiếu & Dữ liệu
+              </div>
+              <button
+                onClick={() => setTvMode(true)}
+                className="w-full h-9 flex items-center gap-2.5 px-3 rounded-lg font-medium text-slate-200 hover:bg-white/5 hover:text-white transition-colors cursor-pointer"
+              >
+                <Tv className="w-4 h-4 shrink-0 text-sky-400" strokeWidth={1.5} />
+                <span>Màn hình sảnh (TV)</span>
+              </button>
+
+              <button
+                onClick={() => setShowSheetModal(true)}
+                className="w-full h-9 flex items-center gap-2.5 px-3 rounded-lg font-medium text-slate-200 hover:bg-white/5 hover:text-white transition-colors cursor-pointer"
+              >
+                <FileSpreadsheet
+                  className="w-4 h-4 shrink-0 text-emerald-400"
+                  strokeWidth={1.5}
+                />
+                <span>Google Sheet dùng chung</span>
+              </button>
+            </div>
+          </nav>
+        </div>
+
+        <div className="px-5 py-4 border-t border-white/10 text-xs text-slate-400 space-y-0.5">
+          <div className="font-medium text-slate-200">UBND Phường Phú Thọ</div>
+          <div>{WARD_INFO.officeName}</div>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 lg:ml-64 print-full p-5 sm:p-6 space-y-5 max-w-screen-2xl">
+        {/* Mobile Nav Bar */}
+        <div className="no-print lg:hidden flex flex-wrap items-center gap-2 bg-[#0f2438] text-white p-3 rounded-xl">
+          <span className="font-semibold text-sm mr-auto">Phú Thọ Smart</span>
+          <button
+            onClick={() => setActiveTab('overview')}
+            className="px-2.5 py-1.5 text-xs rounded-lg bg-white/10"
+          >
+            Tổng quan
+          </button>
+          <button
+            onClick={() => setActiveTab('directory')}
+            className="px-2.5 py-1.5 text-xs rounded-lg bg-white/10"
+          >
+            Chỉ tiêu
+          </button>
+          <button
+            onClick={() => setActiveTab('directives')}
+            className="px-2.5 py-1.5 text-xs rounded-lg bg-white/10"
+          >
+            Chỉ đạo
+          </button>
+          <button
+            onClick={() => setActiveTab('updates')}
+            className="px-2.5 py-1.5 text-xs rounded-lg bg-white/10"
+          >
+            Cập nhật
+          </button>
+          <button
+            onClick={() => setTvMode(true)}
+            className="px-2.5 py-1.5 text-xs rounded-lg bg-sky-600"
+          >
+            TV Sảnh
+          </button>
+          <button
+            onClick={() => setShowSheetModal(true)}
+            className="px-2.5 py-1.5 text-xs rounded-lg bg-emerald-700"
+          >
+            Google Sheet
+          </button>
+        </div>
+
+        {/* Top Header */}
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="text-xs font-medium text-slate-500">
+              Trung tâm thông tin điều hành · UBND Phường Phú Thọ
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 mt-1">
+              Tổng quan kinh tế – xã hội năm 2026
+            </h1>
+            <p className="text-sm text-slate-600 mt-0.5">
+              Theo dõi kết quả, tiến độ thực hiện 30 chỉ tiêu và trách nhiệm cập nhật của các đơn vị
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 no-print">
+            {counts.missingUpdate > 0 && (
+              <button
+                onClick={() => setActiveTab('updates')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium hover:bg-amber-100 transition-colors cursor-pointer"
+              >
+                <AlertTriangle className="w-4 h-4 text-amber-600" strokeWidth={1.5} />
+                <span className="tabular-nums">
+                  {counts.missingUpdate} chỉ tiêu chưa nhập kỳ {selectedPeriod}
+                </span>
+              </button>
+            )}
+            <button
+              onClick={() => setShowSheetModal(true)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                syncConfig.mode === 'google_sheet'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {syncConfig.mode === 'google_sheet'
+                ? 'Đang đồng bộ Google Sheet'
+                : 'Dữ liệu mô phỏng'}
+            </button>
+          </div>
+        </header>
+
+        {/* Filter & Action Toolbar */}
+        <div className="no-print bg-white p-3 rounded-xl border border-slate-200/90 flex flex-wrap items-center gap-2.5">
+          <select
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(e.target.value as ReportPeriodKey)}
+            className="px-3 py-2 text-sm font-medium border border-slate-200 rounded-lg bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+          >
+            {REPORT_PERIODS.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedSector}
+            onChange={(e) => setSelectedSector(e.target.value as SectorName | 'ALL')}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+          >
+            <option value="ALL">Tất cả lĩnh vực</option>
+            {SECTORS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedStatus}
+            onChange={(e) =>
+              setSelectedStatus(e.target.value as IndicatorStatus | 'ALL')
+            }
+            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+          >
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="dat_vuot">Đạt/Vượt</option>
+            <option value="dung_tien_do">Đúng tiến độ</option>
+            <option value="nguy_co_cham">Nguy cơ chậm</option>
+            <option value="cham_chua_dat">Chậm/Chưa đạt</option>
+          </select>
+
+          <select
+            value={selectedUnit}
+            onChange={(e) => setSelectedUnit(e.target.value)}
+            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+          >
+            <option value="ALL">Tất cả đơn vị chủ trì</option>
+            {allUnits.map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
+
+          <div className="relative flex-1 min-w-44">
+            <Search
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+              strokeWidth={1.5}
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm chỉ tiêu hoặc đơn vị"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+            />
+          </div>
+
+          <button
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" strokeWidth={1.5} />
+            Xuất CSV
+          </button>
+
+          <button
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+          >
+            <Printer className="w-4 h-4" strokeWidth={1.5} />
+            In báo cáo
+          </button>
+        </div>
+
+        {/* ==================== TAB: TỔNG QUAN ĐIỀU HÀNH ==================== */}
+        {activeTab === 'overview' && (
+          <div className="space-y-5">
+            {/* 6 Quiet KPI Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
+              <div className="bg-white rounded-xl p-4 border border-slate-200/90">
+                <div className="text-xs font-medium text-slate-500">Tổng chỉ tiêu</div>
+                <div className="text-3xl font-semibold tabular-nums text-slate-900 mt-1.5">
+                  {counts.total}
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {getPeriodLabel(selectedPeriod)}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-4 border border-slate-200/90">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                  Đạt/Vượt
+                </div>
+                <div className="text-3xl font-semibold tabular-nums text-slate-900 mt-1.5">
+                  {counts.dat_vuot}
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {getPeriodLabel(selectedPeriod)}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-4 border border-slate-200/90">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <span className="w-2 h-2 rounded-full bg-blue-600" />
+                  Đúng tiến độ
+                </div>
+                <div className="text-3xl font-semibold tabular-nums text-slate-900 mt-1.5">
+                  {counts.dung_tien_do}
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {getPeriodLabel(selectedPeriod)}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-4 border border-slate-200/90">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  Nguy cơ chậm
+                </div>
+                <div className="text-3xl font-semibold tabular-nums text-slate-900 mt-1.5">
+                  {counts.nguy_co_cham}
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {getPeriodLabel(selectedPeriod)}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-4 border border-slate-200/90">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <span className="w-2 h-2 rounded-full bg-red-600" />
+                  Chậm/Chưa đạt
+                </div>
+                <div className="text-3xl font-semibold tabular-nums text-slate-900 mt-1.5">
+                  {counts.cham_chua_dat}
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {getPeriodLabel(selectedPeriod)}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl p-4 border border-slate-200/90">
+                <div className="text-xs font-medium text-slate-500">Tỷ lệ đã đạt</div>
+                <div className="text-3xl font-semibold tabular-nums text-[#0f4c81] mt-1.5">
+                  {achievedPct}%
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {getPeriodLabel(selectedPeriod)}
+                </div>
+              </div>
+            </div>
+
+            {/* 01 & 02 */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+              <div className="xl:col-span-7 bg-white rounded-xl p-5 border border-slate-200/90">
+                <h2 className="text-sm font-semibold text-slate-900 mb-4">
+                  01 / Tiến độ theo lĩnh vực
+                </h2>
+                <SectorProgressBars stats={sectorStats} />
+              </div>
+
+              <div className="xl:col-span-5 bg-white rounded-xl p-5 border border-slate-200/90 flex flex-col justify-between">
+                <h2 className="text-sm font-semibold text-slate-900 mb-4">
+                  02 / Cơ cấu trạng thái
+                </h2>
+                <div className="flex-1 flex items-center justify-center">
+                  <StatusDonutChart counts={counts} total={counts.total} />
+                </div>
+              </div>
+            </div>
+
+            {/* 03 & 04 */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+              <div className="xl:col-span-7 bg-white rounded-xl p-5 border border-slate-200/90">
+                <h2 className="text-sm font-semibold text-slate-900 mb-3">
+                  03 / Xu hướng chỉ tiêu đạt mục tiêu
+                </h2>
+                <TrendLineChart points={trendPoints} />
+              </div>
+
+              <div className="xl:col-span-5 bg-white rounded-xl p-5 border border-slate-200/90">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    04 / Trọng tâm chỉ đạo
+                  </h2>
+                  <button
+                    onClick={() => setActiveTab('directives')}
+                    className="text-xs font-medium text-[#0f4c81] hover:underline cursor-pointer no-print"
+                  >
+                    Xem tất cả
+                  </button>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {directiveIndicators.slice(0, 5).map((ind) => {
+                    const e = ind.periodEntries[selectedPeriod];
+                    const isRed = e.status === 'cham_chua_dat';
+                    return (
+                      <div
+                        key={ind.code}
+                        onClick={() => setSelectedCode(ind.code)}
+                        className="py-2.5 cursor-pointer hover:bg-slate-50 px-2 rounded-lg transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium text-slate-900 flex items-center gap-2">
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 ${
+                                isRed ? 'bg-red-600' : 'bg-amber-500'
+                              }`}
+                            />
+                            {ind.name}
+                          </span>
+                          {!e.isUpdatedForPeriod && (
+                            <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 rounded-md">
+                              <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                              Chưa nhập kỳ
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5 pl-4 tabular-nums">
+                          {ind.leadUnit} · {e.completionRate ?? 0}% mục tiêu · {e.resultText}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {directiveIndicators.length === 0 && (
+                    <div className="py-8 text-center text-sm text-emerald-700">
+                      Tất cả chỉ tiêu đang đạt hoặc đúng tiến độ
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 05 / Bảng danh mục chỉ tiêu */}
+            <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    05 / Danh mục chỉ tiêu và trách nhiệm thực hiện
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Bấm vào một chỉ tiêu để xem đầy đủ 15 trường thông tin, tiến độ tháng/quý hoặc cập nhật số liệu mô phỏng
+                  </p>
+                </div>
+                <span className="text-xs font-medium tabular-nums text-slate-500">
+                  Hiển thị {filteredIndicators.length}/{indicators.length} chỉ tiêu
+                </span>
+              </div>
+              <IndicatorTable
+                items={filteredIndicators}
+                period={selectedPeriod}
+                onSelect={setSelectedCode}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB: DANH MỤC CHỈ TIÊU (15 TRƯỜNG) ==================== */}
+        {activeTab === 'directory' && (
+          <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Danh mục 30 chỉ tiêu KTXH năm 2026 (15 trường thông tin)
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Bấm vào từng dòng để xem chi tiết nguồn minh chứng, khó khăn, nội dung chỉ đạo và cập nhật số liệu kỳ {getPeriodLabel(selectedPeriod)}
+                </p>
+              </div>
+            </div>
+            <IndicatorTable
+              items={filteredIndicators}
+              period={selectedPeriod}
+              onSelect={setSelectedCode}
+              detailed
+            />
+          </div>
+        )}
+
+        {/* ==================== TAB: NỘI DUNG CẦN CHỈ ĐẠO ==================== */}
+        {activeTab === 'directives' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl p-5 border border-slate-200/90">
+              <h2 className="text-base font-semibold text-slate-900">
+                Cảnh báo tiến độ và nội dung cần tập trung chỉ đạo ({directiveIndicators.length} chỉ tiêu)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Tổng hợp riêng các chỉ tiêu Chậm/Chưa đạt và Nguy cơ chậm để Văn phòng tham mưu lãnh đạo UBND phường chỉ đạo xử lý
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4">
+              {directiveIndicators.map((ind) => {
+                const e = ind.periodEntries[selectedPeriod];
+                const meta = STATUS_META[e.status];
+                return (
+                  <div
+                    key={ind.code}
+                    onClick={() => setSelectedCode(ind.code)}
+                    className="bg-white rounded-xl p-5 border border-slate-200/90 hover:border-slate-300 transition-colors cursor-pointer space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                          <span className="font-medium tabular-nums px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                            {ind.code}
+                          </span>
+                          <span>{ind.sector}</span>
+                          <span>·</span>
+                          <span>Chủ trì: {ind.leadUnit}</span>
+                        </div>
+                        <h3 className="text-base font-semibold text-slate-900 mt-1">
+                          {ind.name}
+                        </h3>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border tabular-nums ${meta.bgClass} ${meta.textClass} ${meta.borderClass}`}
+                      >
+                        <span className={`w-2 h-2 rounded-full ${meta.dotClass}`} />
+                        {meta.label} ({e.completionRate ?? 0}%)
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                      <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+                        <div className="font-medium text-slate-600 mb-1">
+                          Kết quả kỳ {getPeriodLabel(selectedPeriod)}
+                        </div>
+                        <div className="text-slate-900">{e.resultText}</div>
+                        <div className="text-slate-500 mt-1">
+                          Mục tiêu năm: {ind.target2026Text}
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-lg bg-amber-50/60 border border-amber-200/80">
+                        <div className="font-medium text-amber-900 mb-1">
+                          Khó khăn, vướng mắc và nguyên nhân
+                        </div>
+                        <div className="text-amber-950">
+                          {e.difficulties && e.difficulties !== 'Không'
+                            ? e.difficulties
+                            : 'Đang rà soát nguyên nhân chậm tiến độ'}
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-lg bg-sky-50/70 border border-sky-200/80">
+                        <div className="font-medium text-sky-900 mb-1">
+                          Đề xuất nội dung chỉ đạo
+                        </div>
+                        <div className="text-sky-950">
+                          {e.directiveNeeded ||
+                            'Giao đơn vị chủ trì khẩn trương báo cáo giải pháp khắc phục'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB: TIẾN ĐỘ CẬP NHẬT ==================== */}
+        {activeTab === 'updates' && (
+          <div className="space-y-4">
+            <div className="bg-white rounded-xl p-5 border border-slate-200/90 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Theo dõi trách nhiệm cập nhật dữ liệu — {getPeriodLabel(selectedPeriod)}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Phát hiện sớm các đơn vị chưa nhập kết quả kỳ báo cáo hiện tại để nhắc nhở kịp thời, tránh hiển thị số liệu cũ
+                </p>
+              </div>
+              <button
+                onClick={() => setShowSheetModal(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg transition-colors cursor-pointer no-print"
+              >
+                <RefreshCw className="w-4 h-4" strokeWidth={1.5} />
+                Mở kỳ mới / Kết nối Sheet
+              </button>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Cơ quan / Đơn vị</th>
+                      <th className="px-4 py-3 font-medium">Đầu mối phụ trách</th>
+                      <th className="px-4 py-3 font-medium text-center">Tổng chỉ tiêu</th>
+                      <th className="px-4 py-3 font-medium text-center">Đã cập nhật</th>
+                      <th className="px-4 py-3 font-medium text-center">Chưa nhập kỳ này</th>
+                      <th className="px-4 py-3 font-medium">Cập nhật gần nhất</th>
+                      <th className="px-4 py-3 font-medium text-right no-print">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {unitUpdateStats.map((u) => (
+                      <tr key={u.unit} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-4 py-3 font-medium text-slate-900">
+                          <div className="flex items-center gap-2">
+                            <Building2
+                              className="w-4 h-4 text-slate-400"
+                              strokeWidth={1.5}
+                            />
+                            {u.unit}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-600">{u.focalPerson}</td>
+                        <td className="px-4 py-3 text-center font-medium tabular-nums">
+                          {u.total}
+                        </td>
+                        <td className="px-4 py-3 text-center font-semibold tabular-nums text-emerald-700">
+                          {u.updatedCount}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          {u.missingCount > 0 ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums bg-amber-50 text-amber-900 border border-amber-200">
+                              <AlertTriangle
+                                className="w-3.5 h-3.5 text-amber-600"
+                                strokeWidth={1.5}
+                              />
+                              {u.missingCount} ({u.missingCodes.join(', ')})
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                              Đủ 100%
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs tabular-nums text-slate-500">
+                          {u.latestAt}
+                        </td>
+                        <td className="px-4 py-3 text-right no-print">
+                          {u.missingCount > 0 ? (
+                            <button
+                              onClick={() => {
+                                setRemindedUnit(u.unit);
+                                setTimeout(() => setRemindedUnit(null), 3000);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
+                              {remindedUnit === u.unit ? 'Đã gửi nhắc' : 'Nhắc nộp'}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-slate-400">Hoàn tất</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {selectedIndicator && (
+        <IndicatorDetailModal
+          indicator={selectedIndicator}
+          activePeriod={selectedPeriod}
+          onClose={() => setSelectedCode(null)}
+          onSaveUpdate={handleSaveIndicatorUpdate}
+        />
+      )}
+
+      {showSheetModal && (
+        <GoogleSheetModal
+          config={syncConfig}
+          onClose={() => setShowSheetModal(false)}
+          onUpdateConfig={setSyncConfig}
+          onOpenNewPeriod={handleOpenNewPeriod}
+          onSyncFromAppsScript={handleSyncFromAppsScript}
+        />
+      )}
+    </div>
+  );
+}
+
+function IndicatorTable({
+  items,
+  period,
+  onSelect,
+  detailed = false,
+}: {
+  items: IndicatorItem[];
+  period: ReportPeriodKey;
+  onSelect: (code: string) => void;
+  detailed?: boolean;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
+          <tr>
+            <th className="px-4 py-3 font-medium">Mã</th>
+            <th className="px-4 py-3 font-medium">Chỉ tiêu</th>
+            <th className="px-4 py-3 font-medium">Chủ trì</th>
+            <th className="px-4 py-3 font-medium">Kế hoạch năm</th>
+            <th className="px-4 py-3 font-medium">Kết quả</th>
+            <th className="px-4 py-3 font-medium text-right">% mục tiêu</th>
+            {detailed && <th className="px-4 py-3 font-medium">Thời hạn</th>}
+            <th className="px-4 py-3 font-medium">Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {items.map((ind) => {
+            const e = ind.periodEntries[period];
+            const meta = STATUS_META[e.status];
+            return (
+              <tr
+                key={ind.code}
+                onClick={() => onSelect(ind.code)}
+                className="hover:bg-slate-50 cursor-pointer transition-colors"
+              >
+                <td className="px-4 py-3 font-medium tabular-nums text-slate-600 whitespace-nowrap">
+                  {ind.code}
+                </td>
+                <td className="px-4 py-3">
+                  <div className="font-medium text-slate-900">{ind.name}</div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
+                    <span>{ind.sector}</span>
+                    {!e.isUpdatedForPeriod && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                        <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        Chưa nhập kỳ {period}
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-xs text-slate-700 whitespace-nowrap">
+                  {ind.leadUnit}
+                </td>
+                <td className="px-4 py-3 text-xs text-slate-700">
+                  {ind.target2026Text}
+                </td>
+                <td className="px-4 py-3 text-xs text-slate-800 max-w-xs">
+                  {e.resultText}
+                </td>
+                <td className="px-4 py-3 text-xs font-medium tabular-nums text-slate-800 text-right whitespace-nowrap">
+                  {e.completionRate !== null ? `${e.completionRate}%` : '-'}
+                </td>
+                {detailed && (
+                  <td className="px-4 py-3 text-xs tabular-nums text-slate-600 whitespace-nowrap">
+                    {ind.deadline}
+                  </td>
+                )}
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium ${meta.textClass}`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${meta.dotClass}`} />
+                    {meta.label}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+          {items.length === 0 && (
+            <tr>
+              <td
+                colSpan={detailed ? 8 : 7}
+                className="px-4 py-10 text-center text-sm text-slate-500"
+              >
+                Không tìm thấy chỉ tiêu phù hợp với bộ lọc
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
