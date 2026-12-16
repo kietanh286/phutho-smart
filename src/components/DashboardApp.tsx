@@ -55,19 +55,17 @@ export function DashboardApp() {
   const [showSheetModal, setShowSheetModal] = useState(false);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
 
-  const [syncConfig, setSyncConfig] = useState<SyncConfig>(() => ({
-    activePeriod: getDefaultPeriodForDate(),
+  const [syncConfig, setSyncConfig] = useState<SyncConfig>({
+    activePeriod: 'NAM',
     periodDeadline: '31/12/2026',
     googleSheetUrl: '',
     appsScriptUrl: '',
     lastSyncedAt: null,
     mode: 'simulation',
-  }));
+  });
 
   // Bộ lọc
-  const [selectedPeriod, setSelectedPeriod] = useState<ReportPeriodKey>(() =>
-    getDefaultPeriodForDate()
-  );
+  const [selectedPeriod, setSelectedPeriod] = useState<ReportPeriodKey>('NAM');
   const [selectedSector, setSelectedSector] = useState<SectorName | 'ALL'>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<IndicatorStatus | 'ALL'>('ALL');
   const [selectedUnit, setSelectedUnit] = useState<string>('ALL');
@@ -92,6 +90,10 @@ export function DashboardApp() {
           if (parsedCfg.activePeriod) {
             setSelectedPeriod(parsedCfg.activePeriod);
           }
+        } else {
+          const latestPeriod = getDefaultPeriodForDate(new Date());
+          setSelectedPeriod(latestPeriod);
+          setSyncConfig((prev) => ({ ...prev, activePeriod: latestPeriod }));
         }
       } catch {
         // Ignore invalid localStorage data
