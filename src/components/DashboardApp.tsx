@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  MapPin,
   Printer,
   RefreshCw,
   Search,
@@ -44,8 +45,9 @@ import {
 import { IndicatorDetailModal } from './IndicatorDetailModal';
 import { LobbyTvView } from './LobbyTvView';
 import { GoogleSheetModal } from './GoogleSheetModal';
+import { NeighborhoodView } from './NeighborhoodView';
 
-type NavTab = 'overview' | 'directory' | 'directives' | 'updates';
+type NavTab = 'overview' | 'directory' | 'directives' | 'updates' | 'neighborhoods';
 
 export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
   const [indicators, setIndicators] = useState<IndicatorItem[]>(() =>
@@ -528,6 +530,18 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
                   {counts.missingUpdate}
                 </span>
               )}
+            </button>
+
+            <button
+              onClick={() => setActiveTab('neighborhoods')}
+              className={`w-full h-9 flex items-center gap-2.5 px-3 rounded-lg font-medium transition-colors cursor-pointer ${
+                activeTab === 'neighborhoods'
+                  ? 'bg-white/12 text-white'
+                  : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <MapPin className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+              <span>Địa bàn 18 khu phố</span>
             </button>
 
             <div className="pt-4 mt-4 border-t border-white/10 space-y-1">
@@ -1175,6 +1189,9 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
             </div>
           </div>
         )}
+
+        {/* ==================== TAB: ĐỊA BÀN 18 KHU PHỐ ==================== */}
+        {activeTab === 'neighborhoods' && <NeighborhoodView />}
         </div>
 
         {/* ==================== BẢN IN CHUẨN HÀNH CHÍNH (NGHỊ ĐỊNH 30/2020/NĐ-CP) ==================== */}
@@ -1303,7 +1320,7 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
       </main>
 
       {/* Mobile Bottom Tab Bar */}
-      <nav className="no-print fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white border-t border-slate-200 grid grid-cols-4 h-16">
+      <nav className="no-print fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white border-t border-slate-200 grid grid-cols-5 h-16">
         <button
           onClick={() => setActiveTab('overview')}
           className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium ${
@@ -1345,10 +1362,19 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
           <Clock className="w-4 h-4" strokeWidth={1.75} />
           <span>Cập nhật</span>
           {counts.missingUpdate > 0 && (
-            <span className="absolute top-1.5 right-4 px-1.5 min-w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[10px] font-semibold tabular-nums flex items-center justify-center">
+            <span className="absolute top-1.5 right-3 px-1.5 min-w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[10px] font-semibold tabular-nums flex items-center justify-center">
               {counts.missingUpdate}
             </span>
           )}
+        </button>
+        <button
+          onClick={() => setActiveTab('neighborhoods')}
+          className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium ${
+            activeTab === 'neighborhoods' ? 'text-[#0f4c81]' : 'text-slate-500'
+          }`}
+        >
+          <MapPin className="w-4 h-4" strokeWidth={1.75} />
+          <span>18 KP</span>
         </button>
       </nav>
 
