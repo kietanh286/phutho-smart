@@ -111,6 +111,29 @@ export function getPeriodMonthIndex(period: ReportPeriodKey): number {
 }
 
 /**
+ * Tự động chọn kỳ báo cáo gần nhất theo tháng hiện tại
+ * (Tháng 12 -> Ước cả năm 2026; Tháng 1..11 -> T1..T11)
+ */
+export function getDefaultPeriodForDate(date = new Date()): ReportPeriodKey {
+  const month = date.getMonth() + 1;
+  if (month >= 12) return 'NAM';
+  const map: Record<number, ReportPeriodKey> = {
+    1: 'T1',
+    2: 'T2',
+    3: 'T3',
+    4: 'T4',
+    5: 'T5',
+    6: 'T6',
+    7: 'T7',
+    8: 'T8',
+    9: 'T9',
+    10: 'T10',
+    11: 'T11',
+  };
+  return map[month] ?? 'NAM';
+}
+
+/**
  * Đánh giá trạng thái thực hiện theo tính chất từng chỉ tiêu (không áp dụng máy móc 1 tỷ lệ chung)
  */
 export function evaluateIndicatorStatus(params: {

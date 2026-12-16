@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Home,
+  Gauge,
   Layers,
   MapPin,
   Maximize2,
@@ -128,8 +128,8 @@ export function LobbyTvView({
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
         <div className="flex items-center gap-4">
           <img
-            src="/images/quoc-huy.png"
-            alt="Quốc huy Việt Nam"
+            src="/images/logo-phu-tho.png"
+            alt="Logo Phường Phú Thọ"
             className="w-11 h-11 object-contain shrink-0"
           />
           <div>
@@ -181,8 +181,8 @@ export function LobbyTvView({
         <aside className="xl:col-span-2 flex flex-col gap-3">
           <div className="flex flex-col items-center text-center pt-1 pb-2 border-b border-white/10">
             <img
-              src="/images/quoc-huy.png"
-              alt="Quốc huy Việt Nam"
+              src="/images/logo-phu-tho.png"
+              alt="Logo Phường Phú Thọ"
               className="w-16 h-16 object-contain mb-2"
             />
             <div className="text-xs font-semibold text-white leading-snug uppercase">
@@ -248,35 +248,35 @@ export function LobbyTvView({
                 Thông tin chung
               </h3>
               <div className="space-y-3.5 text-sm">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-slate-400 text-xs">
-                    <Users className="w-4 h-4" strokeWidth={1.5} /> Dân số
+                    <Users className="w-4 h-4 shrink-0" strokeWidth={1.5} /> Dân số
                   </span>
-                  <span className="font-semibold tabular-nums text-white">
+                  <span className="font-semibold tabular-nums text-white text-right">
                     {WARD_INFO.population}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-slate-400 text-xs">
-                    <Home className="w-4 h-4" strokeWidth={1.5} /> Số hộ dân
+                    <Gauge className="w-4 h-4 shrink-0" strokeWidth={1.5} /> Mật độ
                   </span>
-                  <span className="font-semibold tabular-nums text-white">
-                    {WARD_INFO.households}
+                  <span className="font-semibold tabular-nums text-white text-right text-xs">
+                    {WARD_INFO.density}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-slate-400 text-xs">
-                    <MapPin className="w-4 h-4" strokeWidth={1.5} /> Diện tích
+                    <MapPin className="w-4 h-4 shrink-0" strokeWidth={1.5} /> Diện tích
                   </span>
-                  <span className="font-semibold tabular-nums text-white">
+                  <span className="font-semibold tabular-nums text-white text-right">
                     {WARD_INFO.area}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-slate-400 text-xs">
-                    <Layers className="w-4 h-4" strokeWidth={1.5} /> Tổ dân phố
+                    <Layers className="w-4 h-4 shrink-0" strokeWidth={1.5} /> Khu phố
                   </span>
-                  <span className="font-semibold tabular-nums text-white">
+                  <span className="font-semibold tabular-nums text-white text-right">
                     {WARD_INFO.neighborhoods}
                   </span>
                 </div>

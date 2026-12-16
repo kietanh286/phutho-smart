@@ -12,10 +12,10 @@ import { REPORT_PERIODS } from './status-engine';
 export const WARD_INFO: WardGeneralInfo = {
   wardName: 'PHƯỜNG PHÚ THỌ',
   officeName: 'Văn phòng HĐND và UBND',
-  population: '52.368 người',
-  households: '18.720 hộ',
-  area: '3,27 km²',
-  neighborhoods: '56 tổ',
+  population: '63.170 người',
+  density: '46.109 người/km²',
+  area: '1,37 km²',
+  neighborhoods: '18 khu phố',
   annualTargetRate: 85,
 };
 

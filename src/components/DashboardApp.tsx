@@ -25,6 +25,7 @@ import {
 } from '@/types/indicator';
 import { createInitialIndicators, WARD_INFO } from '@/lib/seed-indicators';
 import {
+  getDefaultPeriodForDate,
   getPeriodLabel,
   getPeriodMonthIndex,
   MONTHLY_TREND_KEYS,
@@ -54,17 +55,19 @@ export function DashboardApp() {
   const [showSheetModal, setShowSheetModal] = useState(false);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
 
-  const [syncConfig, setSyncConfig] = useState<SyncConfig>({
-    activePeriod: 'T6',
-    periodDeadline: '28/06/2026',
+  const [syncConfig, setSyncConfig] = useState<SyncConfig>(() => ({
+    activePeriod: getDefaultPeriodForDate(),
+    periodDeadline: '31/12/2026',
     googleSheetUrl: '',
     appsScriptUrl: '',
     lastSyncedAt: null,
     mode: 'simulation',
-  });
+  }));
 
   // Bộ lọc
-  const [selectedPeriod, setSelectedPeriod] = useState<ReportPeriodKey>('T6');
+  const [selectedPeriod, setSelectedPeriod] = useState<ReportPeriodKey>(() =>
+    getDefaultPeriodForDate()
+  );
   const [selectedSector, setSelectedSector] = useState<SectorName | 'ALL'>('ALL');
   const [selectedStatus, setSelectedStatus] = useState<IndicatorStatus | 'ALL'>('ALL');
   const [selectedUnit, setSelectedUnit] = useState<string>('ALL');
@@ -76,7 +79,7 @@ export function DashboardApp() {
     queueMicrotask(() => {
       try {
         const savedIndicators = localStorage.getItem('phutho_indicators_2026');
-        const savedConfig = localStorage.getItem('phutho_sync_config_2026');
+        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v2');
         if (savedIndicators) {
           const parsed = JSON.parse(savedIndicators);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -110,7 +113,7 @@ export function DashboardApp() {
   useEffect(() => {
     if (!hydratedRef.current) return;
     try {
-      localStorage.setItem('phutho_sync_config_2026', JSON.stringify(syncConfig));
+      localStorage.setItem('phutho_sync_config_2026_v2', JSON.stringify(syncConfig));
     } catch {
       // Ignore storage quota errors
     }

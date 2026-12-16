@@ -101,7 +101,7 @@ export interface WardGeneralInfo {
   wardName: string;
   officeName: string;
   population: string;
-  households: string;
+  density: string;
   area: string;
   neighborhoods: string;
   annualTargetRate: number;
