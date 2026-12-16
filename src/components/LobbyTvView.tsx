@@ -36,7 +36,7 @@ interface Props {
     nguy_co_cham: number;
     cham_chua_dat: number;
   };
-  onExitTv: () => void;
+  onExitTv?: () => void;
 }
 
 export function LobbyTvView({
@@ -166,12 +166,14 @@ export function LobbyTvView({
               </>
             )}
           </button>
-          <button
-            onClick={onExitTv}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-100 text-xs font-medium border border-sky-400/25 transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Về trang quản trị
-          </button>
+          {onExitTv && (
+            <button
+              onClick={onExitTv}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-100 text-xs font-medium border border-sky-400/25 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Về trang quản trị
+            </button>
+          )}
         </div>
       </header>
 

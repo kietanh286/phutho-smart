@@ -9,6 +9,7 @@ import {
   Flag,
   LayoutDashboard,
   ListChecks,
+  LogOut,
   Printer,
   RefreshCw,
   Search,
@@ -46,7 +47,7 @@ import { GoogleSheetModal } from './GoogleSheetModal';
 
 type NavTab = 'overview' | 'directory' | 'directives' | 'updates';
 
-export function DashboardApp() {
+export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
   const [indicators, setIndicators] = useState<IndicatorItem[]>(() =>
     createInitialIndicators()
   );
@@ -555,9 +556,21 @@ export function DashboardApp() {
           </nav>
         </div>
 
-        <div className="px-5 py-4 border-t border-white/10 text-xs text-slate-400 space-y-0.5">
-          <div className="font-medium text-slate-200">UBND Phường Phú Thọ</div>
-          <div>{WARD_INFO.officeName}</div>
+        <div className="px-5 py-4 border-t border-white/10 text-xs text-slate-400 space-y-2">
+          <div>
+            <div className="font-medium text-slate-200">UBND Phường Phú Thọ</div>
+            <div>{WARD_INFO.officeName}</div>
+          </div>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-full h-8 flex items-center justify-center gap-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 font-medium transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+              Đăng xuất
+            </button>
+          )}
         </div>
       </aside>
 
@@ -587,6 +600,17 @@ export function DashboardApp() {
               <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.5} />
               Sheet
             </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20"
+                title="Đăng xuất"
+                aria-label="Đăng xuất"
+              >
+                <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+            )}
           </div>
         </div>
 
