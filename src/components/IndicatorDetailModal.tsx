@@ -7,37 +7,72 @@ import {
   IndicatorStatus,
   PeriodEntry,
   ReportPeriodKey,
+  SectorName,
 } from '@/types/indicator';
 import {
   evaluateIndicatorStatus,
   getPeriodLabel,
   REPORT_PERIODS,
+  SECTORS,
   STATUS_META,
 } from '@/lib/status-engine';
 
+export interface IndicatorMetaUpdate {
+  code: string;
+  name: string;
+  sector: SectorName;
+  unit: string;
+  target2026Text: string;
+  target2026Numeric: number;
+  deadline: string;
+  leadUnit: string;
+  coordinatingUnits: string;
+  reportingFrequency: string;
+}
+
 interface Props {
   indicator: IndicatorItem;
+  existingCodes: string[];
   activePeriod: ReportPeriodKey;
   onClose: () => void;
   onSaveUpdate: (
-    code: string,
+    originalCode: string,
     period: ReportPeriodKey,
     entry: PeriodEntry,
-    updatedName?: string
+    updatedMeta?: IndicatorMetaUpdate
   ) => void;
   onDelete?: (code: string) => void;
 }
 
 export function IndicatorDetailModal({
   indicator,
+  existingCodes,
   activePeriod,
   onClose,
   onSaveUpdate,
   onDelete,
 }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [metaError, setMetaError] = useState('');
   const current = indicator.periodEntries[activePeriod];
+  const [codeInput, setCodeInput] = useState<string>(indicator.code);
   const [indicatorName, setIndicatorName] = useState<string>(indicator.name);
+  const [sectorInput, setSectorInput] = useState<SectorName>(indicator.sector);
+  const [unitInput, setUnitInput] = useState<string>(indicator.unit);
+  const [targetTextInput, setTargetTextInput] = useState<string>(
+    indicator.target2026Text
+  );
+  const [targetNumericInput, setTargetNumericInput] = useState<string>(
+    String(indicator.target2026Numeric)
+  );
+  const [deadlineInput, setDeadlineInput] = useState<string>(indicator.deadline);
+  const [reportingFrequencyInput, setReportingFrequencyInput] = useState<string>(
+    indicator.reportingFrequency
+  );
+  const [leadUnitInput, setLeadUnitInput] = useState<string>(indicator.leadUnit);
+  const [coordinatingUnitsInput, setCoordinatingUnitsInput] = useState<string>(
+    indicator.coordinatingUnits
+  );
   const [numericInput, setNumericInput] = useState<string>(
     current.numericValue !== null ? String(current.numericValue) : ''
   );
@@ -60,10 +95,16 @@ export function IndicatorDetailModal({
 
   const parsedNumeric =
     numericInput.trim() === '' ? null : Number(numericInput.replace(',', '.'));
+  const parsedTargetNum = Number(targetNumericInput.replace(',', '.'));
+  const effectiveTargetNumeric =
+    Number.isFinite(parsedTargetNum) && parsedTargetNum > 0
+      ? parsedTargetNum
+      : indicator.target2026Numeric;
+
   const autoEval = evaluateIndicatorStatus({
     nature: indicator.nature,
     numericValue: Number.isNaN(parsedNumeric) ? null : parsedNumeric,
-    target2026Numeric: indicator.target2026Numeric,
+    target2026Numeric: effectiveTargetNumeric,
     period: activePeriod,
     qualitativePassed: manualStatus === 'dat_vuot',
   });
@@ -73,6 +114,16 @@ export function IndicatorDetailModal({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanCode = codeInput.trim().toUpperCase();
+    if (!cleanCode) {
+      setMetaError('Mã chỉ tiêu không được để trống');
+      return;
+    }
+    if (cleanCode !== indicator.code && existingCodes.includes(cleanCode)) {
+      setMetaError(`Mã chỉ tiêu ${cleanCode} đã tồn tại`);
+      return;
+    }
+
     const now = new Date();
     const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
       2,
@@ -97,7 +148,20 @@ export function IndicatorDetailModal({
         difficulties,
         directiveNeeded,
       },
-      indicatorName.trim() || indicator.name
+      {
+        code: cleanCode,
+        name: indicatorName.trim() || indicator.name,
+        sector: sectorInput,
+        unit: unitInput.trim() || indicator.unit,
+        target2026Text: targetTextInput.trim() || indicator.target2026Text,
+        target2026Numeric: effectiveTargetNumeric,
+        deadline: deadlineInput.trim() || indicator.deadline,
+        leadUnit: leadUnitInput.trim() || indicator.leadUnit,
+        coordinatingUnits:
+          coordinatingUnitsInput.trim() || indicator.coordinatingUnits,
+        reportingFrequency:
+          reportingFrequencyInput.trim() || indicator.reportingFrequency,
+      }
     );
     onClose();
   };
@@ -110,9 +174,9 @@ export function IndicatorDetailModal({
           <div>
             <div className="flex items-center gap-2 text-xs text-sky-300 font-semibold">
               <span className="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/30">
-                {indicator.code}
+                {codeInput || indicator.code}
               </span>
-              <span>{indicator.sector}</span>
+              <span>{sectorInput}</span>
               <span>•</span>
               <span>Kỳ: {getPeriodLabel(activePeriod)}</span>
             </div>
@@ -145,40 +209,127 @@ export function IndicatorDetailModal({
             </div>
           )}
 
-          {/* Thông tin cố định do Văn phòng quản trị */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
-            <div>
-              <span className="text-slate-500 block">Mục tiêu / Kế hoạch 2026</span>
-              <span className="font-bold text-slate-900 text-sm">
-                {indicator.target2026Text}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Đơn vị tính & Thời hạn</span>
-              <span className="font-semibold text-slate-800">
-                {indicator.unit} • Hạn: {indicator.deadline}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Tần suất báo cáo</span>
-              <span className="font-semibold text-slate-800">
-                {indicator.reportingFrequency}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Đơn vị chủ trì</span>
-              <span className="font-bold text-slate-900">{indicator.leadUnit}</span>
-            </div>
-            <div className="md:col-span-2">
-              <span className="text-slate-500 block">Đơn vị phối hợp</span>
-              <span className="font-medium text-slate-800">
-                {indicator.coordinatingUnits}
-              </span>
-            </div>
-          </div>
-
-          {/* Form cập nhật số liệu mô phỏng (Phần của đơn vị) */}
+          {/* Form cập nhật toàn bộ thông tin & số liệu */}
           <form onSubmit={handleSave} className="space-y-4">
+            {metaError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                {metaError}
+              </div>
+            )}
+
+            {/* Thông tin chung của chỉ tiêu (có thể chỉnh sửa) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+              <div>
+                <label className="block text-slate-500 font-medium mb-1">
+                  Mã chỉ tiêu
+                </label>
+                <input
+                  type="text"
+                  value={codeInput}
+                  onChange={(e) => {
+                    setCodeInput(e.target.value);
+                    setMetaError('');
+                  }}
+                  required
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 font-medium mb-1">
+                  Nhóm lĩnh vực
+                </label>
+                <select
+                  value={sectorInput}
+                  onChange={(e) => setSectorInput(e.target.value as SectorName)}
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                >
+                  {SECTORS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-slate-500 font-medium mb-1">
+                  Đơn vị tính
+                </label>
+                <input
+                  type="text"
+                  value={unitInput}
+                  onChange={(e) => setUnitInput(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 font-medium mb-1">
+                  Thời hạn hoàn thành
+                </label>
+                <input
+                  type="text"
+                  value={deadlineInput}
+                  onChange={(e) => setDeadlineInput(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-slate-500 font-medium mb-1">
+                  Mục tiêu / Kế hoạch 2026
+                </label>
+                <input
+                  type="text"
+                  value={targetTextInput}
+                  onChange={(e) => setTargetTextInput(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 font-medium mb-1">
+                  Mục tiêu số (tính %)
+                </label>
+                <input
+                  type="text"
+                  value={targetNumericInput}
+                  onChange={(e) => setTargetNumericInput(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-500 font-medium mb-1">
+                  Tần suất báo cáo
+                </label>
+                <input
+                  type="text"
+                  value={reportingFrequencyInput}
+                  onChange={(e) => setReportingFrequencyInput(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-500 font-medium mb-1">
+                  Đơn vị chủ trì
+                </label>
+                <input
+                  type="text"
+                  value={leadUnitInput}
+                  onChange={(e) => setLeadUnitInput(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label className="block text-slate-500 font-medium mb-1">
+                  Đơn vị phối hợp
+                </label>
+                <input
+                  type="text"
+                  value={coordinatingUnitsInput}
+                  onChange={(e) => setCoordinatingUnitsInput(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+            </div>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wide">
                 Cập nhật số liệu kỳ {getPeriodLabel(activePeriod)}
@@ -208,7 +359,7 @@ export function IndicatorDetailModal({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Kết quả bằng số ({indicator.unit})
+                  Kết quả bằng số ({unitInput || indicator.unit})
                 </label>
                 <input
                   type="text"
@@ -217,7 +368,7 @@ export function IndicatorDetailModal({
                     setNumericInput(e.target.value);
                     setManualStatus('auto');
                   }}
-                  placeholder={`Mục tiêu: ${indicator.target2026Numeric}`}
+                  placeholder={`Mục tiêu: ${effectiveTargetNumeric}`}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>

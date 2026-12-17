@@ -44,7 +44,10 @@ import {
   TrendLineChart,
   TrendPoint,
 } from './Charts';
-import { IndicatorDetailModal } from './IndicatorDetailModal';
+import {
+  IndicatorDetailModal,
+  IndicatorMetaUpdate,
+} from './IndicatorDetailModal';
 import { LobbyTvView } from './LobbyTvView';
 import { GoogleSheetModal } from './GoogleSheetModal';
 import { NeighborhoodView } from './NeighborhoodView';
@@ -258,17 +261,17 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
 
   // Handlers
   const handleSaveIndicatorUpdate = (
-    code: string,
+    originalCode: string,
     period: ReportPeriodKey,
     entry: PeriodEntry,
-    updatedName?: string
+    updatedMeta?: IndicatorMetaUpdate
   ) => {
     setIndicators((prev) =>
       prev.map((item) => {
-        if (item.code !== code) return item;
+        if (item.code !== originalCode) return item;
         return {
           ...item,
-          name: updatedName ? updatedName : item.name,
+          ...(updatedMeta ?? {}),
           periodEntries: {
             ...item.periodEntries,
             [period]: entry,
@@ -1407,6 +1410,7 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
       {selectedIndicator && (
         <IndicatorDetailModal
           indicator={selectedIndicator}
+          existingCodes={indicators.map((i) => i.code)}
           activePeriod={selectedPeriod}
           onClose={() => setSelectedCode(null)}
           onSaveUpdate={handleSaveIndicatorUpdate}
