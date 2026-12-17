@@ -666,7 +666,7 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
               <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.5} />
               {syncConfig.mode === 'google_sheet'
                 ? 'Nguồn: Google Sheet'
-                : 'Nguồn: Dữ liệu mô phỏng'}
+                : 'Nguồn: Dữ liệu chính thức'}
             </button>
           </div>
         </header>
