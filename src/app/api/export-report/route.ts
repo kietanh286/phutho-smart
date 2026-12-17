@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
+import { isServerAuthenticated } from '@/lib/server-auth';
 
 interface ExportRow {
   code: string;
@@ -19,6 +20,9 @@ interface ExportRow {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await isServerAuthenticated())) {
+    return NextResponse.json({ error: 'Chưa đăng nhập quản trị' }, { status: 401 });
+  }
   try {
     const body = (await req.json()) as {
       periodLabel: string;

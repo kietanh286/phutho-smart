@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { createInitialIndicators } from '@/lib/seed-indicators';
 import { REPORT_PERIODS, STATUS_META } from '@/lib/status-engine';
+import { isServerAuthenticated } from '@/lib/server-auth';
 
 export async function GET() {
+  if (!(await isServerAuthenticated())) {
+    return NextResponse.json({ error: 'Chưa đăng nhập quản trị' }, { status: 401 });
+  }
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'UBND Phường Phú Thọ - Văn phòng HĐND và UBND';
   workbook.created = new Date();

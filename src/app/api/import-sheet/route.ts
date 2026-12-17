@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
+import { isServerAuthenticated } from '@/lib/server-auth';
 
 interface ParsedRow {
   code: string;
@@ -82,6 +83,9 @@ function toCellText(val: unknown): string {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await isServerAuthenticated())) {
+    return NextResponse.json({ error: 'Chưa đăng nhập quản trị' }, { status: 401 });
+  }
   try {
     const contentType = req.headers.get('content-type') || '';
 

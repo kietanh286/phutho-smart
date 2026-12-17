@@ -5,50 +5,60 @@ import Link from 'next/link';
 import { Lock, ArrowLeft } from 'lucide-react';
 import { DashboardApp } from './DashboardApp';
 
-const AUTH_STORAGE_KEY = 'phutho_admin_auth_2026_v2';
-
 export function AdminAuthGate() {
   const [ready, setReady] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    queueMicrotask(() => {
-      try {
-        if (sessionStorage.getItem(AUTH_STORAGE_KEY) === '1') {
-          setAuthenticated(true);
+    let active = true;
+    fetch('/api/auth/session', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data: { authenticated?: boolean }) => {
+        if (active) {
+          setAuthenticated(Boolean(data.authenticated));
         }
-      } catch {
-        // Ignore storage errors
-      } finally {
-        setReady(true);
-      }
-    });
+      })
+      .catch(() => {
+        if (active) setAuthenticated(false);
+      })
+      .finally(() => {
+        if (active) setReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username.trim() === 'ubnd.phutho' && password === 'ubndphutho2026') {
-      try {
-        sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
-      } catch {
-        // Ignore storage errors
+    setSubmitting(true);
+    setError('');
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      if (res.ok) {
+        setAuthenticated(true);
+        setPassword('');
+      } else {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(data.error || 'Tên đăng nhập hoặc mật khẩu không đúng');
       }
-      setAuthenticated(true);
-      setError('');
-    } else {
-      setError('Tên đăng nhập hoặc mật khẩu không đúng');
+    } catch {
+      setError('Không thể kết nối tới máy chủ xác thực');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleLogout = () => {
-    try {
-      sessionStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setAuthenticated(false);
     setUsername('');
     setPassword('');
@@ -57,7 +67,7 @@ export function AdminAuthGate() {
   if (!ready) {
     return (
       <div className="min-h-screen bg-[#f6f7f9] flex items-center justify-center p-4">
-        <div className="text-sm text-slate-500">Đang tải...</div>
+        <div className="text-sm text-slate-500">Đang kiểm tra phiên đăng nhập...</div>
       </div>
     );
   }
@@ -130,10 +140,11 @@ export function AdminAuthGate() {
 
           <button
             type="submit"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg transition-colors cursor-pointer"
+            disabled={submitting}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg transition-colors disabled:opacity-60 cursor-pointer"
           >
             <Lock className="w-4 h-4" strokeWidth={1.5} />
-            Đăng nhập
+            {submitting ? 'Đang xác thực...' : 'Đăng nhập'}
           </button>
 
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
