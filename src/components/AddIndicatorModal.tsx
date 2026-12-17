@@ -12,9 +12,11 @@ import {
 } from '@/types/indicator';
 import {
   evaluateIndicatorStatus,
+  fromDateInputValue,
   getPeriodLabel,
   REPORT_PERIODS,
   SECTORS,
+  toDateInputValue,
 } from '@/lib/status-engine';
 
 interface Props {
@@ -234,9 +236,9 @@ export function AddIndicatorModal({
                 Thời hạn hoàn thành
               </label>
               <input
-                type="text"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
+                type="date"
+                value={toDateInputValue(deadline)}
+                onChange={(e) => setDeadline(fromDateInputValue(e.target.value))}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
               />
             </div>

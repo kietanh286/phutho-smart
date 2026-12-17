@@ -11,7 +11,11 @@ import {
   Upload,
 } from 'lucide-react';
 import { ReportPeriodKey, SyncConfig } from '@/types/indicator';
-import { REPORT_PERIODS } from '@/lib/status-engine';
+import {
+  fromDateInputValue,
+  REPORT_PERIODS,
+  toDateInputValue,
+} from '@/lib/status-engine';
 
 interface Props {
   config: SyncConfig;
@@ -169,10 +173,9 @@ export function GoogleSheetModal({
                   Hạn hoàn thành
                 </label>
                 <input
-                  type="text"
-                  value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
-                  placeholder="vd: 28/07/2026"
+                  type="date"
+                  value={toDateInputValue(deadline)}
+                  onChange={(e) => setDeadline(fromDateInputValue(e.target.value))}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                 />
               </div>

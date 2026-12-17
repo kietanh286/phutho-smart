@@ -11,10 +11,12 @@ import {
 } from '@/types/indicator';
 import {
   evaluateIndicatorStatus,
+  fromDateInputValue,
   getPeriodLabel,
   REPORT_PERIODS,
   SECTORS,
   STATUS_META,
+  toDateInputValue,
 } from '@/lib/status-engine';
 
 export interface IndicatorMetaUpdate {
@@ -266,9 +268,9 @@ export function IndicatorDetailModal({
                   Thời hạn hoàn thành
                 </label>
                 <input
-                  type="text"
-                  value={deadlineInput}
-                  onChange={(e) => setDeadlineInput(e.target.value)}
+                  type="date"
+                  value={toDateInputValue(deadlineInput)}
+                  onChange={(e) => setDeadlineInput(fromDateInputValue(e.target.value))}
                   className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>

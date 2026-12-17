@@ -133,6 +133,20 @@ export function getDefaultPeriodForDate(date = new Date()): ReportPeriodKey {
   return map[month] ?? 'NAM';
 }
 
+/** Chuyển 'DD/MM/YYYY' sang 'YYYY-MM-DD' cho input type="date" */
+export function toDateInputValue(ddmmyyyy: string): string {
+  const m = ddmmyyyy.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return '2026-12-31';
+  return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
+/** Chuyển 'YYYY-MM-DD' từ input type="date" về 'DD/MM/YYYY' */
+export function fromDateInputValue(yyyymmdd: string): string {
+  const m = yyyymmdd.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return yyyymmdd;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
 /**
  * Đánh giá trạng thái thực hiện theo tính chất từng chỉ tiêu (không áp dụng máy móc 1 tỷ lệ chung)
  */
