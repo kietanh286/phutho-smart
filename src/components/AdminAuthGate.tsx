@@ -96,7 +96,7 @@ export function AdminAuthGate() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="ubnd.phutho"
+              placeholder="Nhập tên đăng nhập"
               autoComplete="username"
               required
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
