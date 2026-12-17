@@ -306,12 +306,12 @@ export function IndicatorDetailModal({
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0 flex-1">
                 {current.isUpdatedForPeriod ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>
-                      Cập nhật gần nhất: {current.updatedAt} bởi {current.updatedBy}
+                    <span className="truncate">
+                      Cập nhật: {current.updatedAt} · {current.updatedBy}
                     </span>
                   </>
                 ) : (
@@ -321,19 +321,19 @@ export function IndicatorDetailModal({
                   </>
                 )}
               </div>
-              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
                 {onDelete && !confirmDelete && (
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(true)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                    <Trash2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                     Xóa chỉ tiêu
                   </button>
                 )}
                 {onDelete && confirmDelete && (
-                  <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                  <div className="flex items-center justify-center gap-1.5 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 whitespace-nowrap shrink-0">
                     <span className="text-xs font-medium text-red-800">
                       Xác nhận xóa?
                     </span>
@@ -359,16 +359,16 @@ export function IndicatorDetailModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 sm:py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                  className="px-4 py-2.5 sm:py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Đóng
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-sm font-semibold text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-sm font-semibold text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Save className="w-4 h-4" />
-                  Lưu cập nhật kỳ {activePeriod}
+                  <Save className="w-4 h-4 shrink-0" />
+                  Lưu cập nhật ({activePeriod})
                 </button>
               </div>
             </div>
