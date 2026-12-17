@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Lock, ArrowLeft } from 'lucide-react';
 import { DashboardApp } from './DashboardApp';
 
-const AUTH_STORAGE_KEY = 'phutho_admin_auth_2026';
+const AUTH_STORAGE_KEY = 'phutho_admin_auth_2026_v2';
 
 export function AdminAuthGate() {
   const [ready, setReady] = useState(false);
@@ -30,7 +30,7 @@ export function AdminAuthGate() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (username.trim() === 'admin' && password === '123') {
+    if (username.trim() === 'ubnd.phutho' && password === 'ubndphutho2026') {
       try {
         sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
       } catch {
@@ -96,7 +96,7 @@ export function AdminAuthGate() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin"
+              placeholder="ubnd.phutho"
               autoComplete="username"
               required
               className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
