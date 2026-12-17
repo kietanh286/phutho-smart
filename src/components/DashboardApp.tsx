@@ -11,10 +11,12 @@ import {
   ListChecks,
   LogOut,
   MapPin,
+  Plus,
   Printer,
   RefreshCw,
   Search,
   Send,
+  Trash2,
   Tv,
 } from 'lucide-react';
 import {
@@ -46,6 +48,7 @@ import { IndicatorDetailModal } from './IndicatorDetailModal';
 import { LobbyTvView } from './LobbyTvView';
 import { GoogleSheetModal } from './GoogleSheetModal';
 import { NeighborhoodView } from './NeighborhoodView';
+import { AddIndicatorModal } from './AddIndicatorModal';
 
 type NavTab = 'overview' | 'directory' | 'directives' | 'updates' | 'neighborhoods';
 
@@ -56,6 +59,7 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
   const [tvMode, setTvMode] = useState(false);
   const [showSheetModal, setShowSheetModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
 
   const [syncConfig, setSyncConfig] = useState<SyncConfig>({
@@ -272,6 +276,17 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
         };
       })
     );
+  };
+
+  const handleAddIndicator = (item: IndicatorItem) => {
+    setIndicators((prev) => [...prev, item]);
+  };
+
+  const handleDeleteIndicator = (code: string) => {
+    setIndicators((prev) => prev.filter((item) => item.code !== code));
+    if (selectedCode === code) {
+      setSelectedCode(null);
+    }
   };
 
   const handleOpenNewPeriod = (period: ReportPeriodKey, deadline: string) => {
@@ -944,20 +959,29 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
         {/* ==================== TAB: DANH MỤC CHỈ TIÊU (15 TRƯỜNG) ==================== */}
         {activeTab === 'directory' && (
           <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">
-                  Danh mục 30 chỉ tiêu KTXH năm 2026
+                  Danh mục {indicators.length} chỉ tiêu KTXH năm 2026
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Bấm vào từng dòng để xem chi tiết 15 trường thông tin và cập nhật số liệu ({getPeriodLabel(selectedPeriod)})
+                  Bấm vào từng dòng để xem chi tiết, sửa tên hoặc xóa chỉ tiêu ({getPeriodLabel(selectedPeriod)})
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#0f4c81] hover:bg-[#0c3c66] rounded-lg transition-colors cursor-pointer no-print"
+              >
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                Thêm chỉ tiêu
+              </button>
             </div>
             <IndicatorTable
               items={filteredIndicators}
               period={selectedPeriod}
               onSelect={setSelectedCode}
+              onDelete={handleDeleteIndicator}
               detailed
             />
           </div>
@@ -1386,6 +1410,16 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
           activePeriod={selectedPeriod}
           onClose={() => setSelectedCode(null)}
           onSaveUpdate={handleSaveIndicatorUpdate}
+          onDelete={handleDeleteIndicator}
+        />
+      )}
+
+      {showAddModal && (
+        <AddIndicatorModal
+          existingCodes={indicators.map((i) => i.code)}
+          activePeriod={selectedPeriod}
+          onClose={() => setShowAddModal(false)}
+          onAdd={handleAddIndicator}
         />
       )}
 
@@ -1407,13 +1441,16 @@ function IndicatorTable({
   items,
   period,
   onSelect,
+  onDelete,
   detailed = false,
 }: {
   items: IndicatorItem[];
   period: ReportPeriodKey;
   onSelect: (code: string) => void;
+  onDelete?: (code: string) => void;
   detailed?: boolean;
 }) {
+  const [confirmCode, setConfirmCode] = useState<string | null>(null);
   return (
     <>
       {/* Mobile card list */}
@@ -1477,6 +1514,7 @@ function IndicatorTable({
             <th className="px-4 py-3 font-medium text-right">% mục tiêu</th>
             {detailed && <th className="px-4 py-3 font-medium">Thời hạn</th>}
             <th className="px-4 py-3 font-medium">Trạng thái</th>
+            {onDelete && <th className="px-4 py-3 font-medium text-right no-print">Xóa</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -1529,13 +1567,51 @@ function IndicatorTable({
                     {meta.label}
                   </span>
                 </td>
+                {onDelete && (
+                  <td
+                    className="px-4 py-3 text-right whitespace-nowrap no-print"
+                    onClick={(ev) => ev.stopPropagation()}
+                  >
+                    {confirmCode === ind.code ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDelete(ind.code);
+                            setConfirmCode(null);
+                          }}
+                          className="px-2 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded cursor-pointer"
+                        >
+                          Xóa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCode(null)}
+                          className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmCode(ind.code)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                        title={`Xóa chỉ tiêu ${ind.code}`}
+                        aria-label={`Xóa chỉ tiêu ${ind.code}`}
+                      >
+                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                    )}
+                  </td>
+                )}
               </tr>
             );
           })}
           {items.length === 0 && (
             <tr>
               <td
-                colSpan={detailed ? 8 : 7}
+                colSpan={(detailed ? 8 : 7) + (onDelete ? 1 : 0)}
                 className="px-4 py-10 text-center text-sm text-slate-500"
               >
                 Không tìm thấy chỉ tiêu phù hợp với bộ lọc

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, AlertTriangle, CheckCircle2, Clock, Save } from 'lucide-react';
+import { X, AlertTriangle, CheckCircle2, Clock, Save, Trash2 } from 'lucide-react';
 import {
   IndicatorItem,
   IndicatorStatus,
@@ -25,6 +25,7 @@ interface Props {
     entry: PeriodEntry,
     updatedName?: string
   ) => void;
+  onDelete?: (code: string) => void;
 }
 
 export function IndicatorDetailModal({
@@ -32,7 +33,9 @@ export function IndicatorDetailModal({
   activePeriod,
   onClose,
   onSaveUpdate,
+  onDelete,
 }: Props) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const current = indicator.periodEntries[activePeriod];
   const [indicatorName, setIndicatorName] = useState<string>(indicator.name);
   const [numericInput, setNumericInput] = useState<string>(
@@ -319,6 +322,40 @@ export function IndicatorDetailModal({
                 )}
               </div>
               <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
+                {onDelete && !confirmDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                    Xóa chỉ tiêu
+                  </button>
+                )}
+                {onDelete && confirmDelete && (
+                  <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                    <span className="text-xs font-medium text-red-800">
+                      Xác nhận xóa?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onDelete(indicator.code);
+                        onClose();
+                      }}
+                      className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded cursor-pointer"
+                    >
+                      Xóa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={onClose}
