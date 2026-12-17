@@ -256,13 +256,15 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
   const handleSaveIndicatorUpdate = (
     code: string,
     period: ReportPeriodKey,
-    entry: PeriodEntry
+    entry: PeriodEntry,
+    updatedName?: string
   ) => {
     setIndicators((prev) =>
       prev.map((item) => {
         if (item.code !== code) return item;
         return {
           ...item,
+          name: updatedName ? updatedName : item.name,
           periodEntries: {
             ...item.periodEntries,
             [period]: entry,

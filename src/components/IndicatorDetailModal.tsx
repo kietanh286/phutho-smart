@@ -19,7 +19,12 @@ interface Props {
   indicator: IndicatorItem;
   activePeriod: ReportPeriodKey;
   onClose: () => void;
-  onSaveUpdate: (code: string, period: ReportPeriodKey, entry: PeriodEntry) => void;
+  onSaveUpdate: (
+    code: string,
+    period: ReportPeriodKey,
+    entry: PeriodEntry,
+    updatedName?: string
+  ) => void;
 }
 
 export function IndicatorDetailModal({
@@ -29,6 +34,7 @@ export function IndicatorDetailModal({
   onSaveUpdate,
 }: Props) {
   const current = indicator.periodEntries[activePeriod];
+  const [indicatorName, setIndicatorName] = useState<string>(indicator.name);
   const [numericInput, setNumericInput] = useState<string>(
     current.numericValue !== null ? String(current.numericValue) : ''
   );
@@ -72,19 +78,24 @@ export function IndicatorDetailModal({
       now.getHours()
     ).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-    onSaveUpdate(indicator.code, activePeriod, {
-      period: activePeriod,
-      numericValue: Number.isNaN(parsedNumeric) ? null : parsedNumeric,
-      resultText,
-      completionRate: autoEval.completionRate,
-      status: finalStatus,
-      isUpdatedForPeriod: true,
-      updatedAt: timestamp,
-      updatedBy,
-      evidence,
-      difficulties,
-      directiveNeeded,
-    });
+    onSaveUpdate(
+      indicator.code,
+      activePeriod,
+      {
+        period: activePeriod,
+        numericValue: Number.isNaN(parsedNumeric) ? null : parsedNumeric,
+        resultText,
+        completionRate: autoEval.completionRate,
+        status: finalStatus,
+        isUpdatedForPeriod: true,
+        updatedAt: timestamp,
+        updatedBy,
+        evidence,
+        difficulties,
+        directiveNeeded,
+      },
+      indicatorName.trim() || indicator.name
+    );
     onClose();
   };
 
@@ -102,7 +113,9 @@ export function IndicatorDetailModal({
               <span>•</span>
               <span>Kỳ: {getPeriodLabel(activePeriod)}</span>
             </div>
-            <h2 className="text-lg font-bold mt-1">{indicator.name}</h2>
+            <h2 className="text-lg font-bold mt-1">
+              {indicatorName || indicator.name}
+            </h2>
           </div>
           <button
             onClick={onClose}
@@ -174,6 +187,19 @@ export function IndicatorDetailModal({
                 {meta.label}
                 {autoEval.completionRate !== null && ` (${autoEval.completionRate}%)`}
               </span>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Tên chỉ tiêu
+              </label>
+              <input
+                type="text"
+                value={indicatorName}
+                onChange={(e) => setIndicatorName(e.target.value)}
+                required
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
