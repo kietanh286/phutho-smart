@@ -20,10 +20,38 @@ export function PublicTvPage() {
   const [activePeriod, setActivePeriod] = useState<ReportPeriodKey>('NAM');
 
   useEffect(() => {
-    queueMicrotask(() => {
+    let active = true;
+    (async () => {
       try {
-        const savedIndicators = localStorage.getItem('phutho_indicators_2026');
-        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v2');
+        const res = await fetch('/api/indicators', { cache: 'no-store' });
+        if (res.ok && active) {
+          const data = (await res.json()) as {
+            indicators?: IndicatorItem[];
+            syncConfig?: SyncConfig;
+            backend?: 'redis' | 'file' | 'seed';
+          };
+          if (
+            (data.backend === 'redis' || data.backend === 'file') &&
+            Array.isArray(data.indicators) &&
+            data.indicators.length > 0
+          ) {
+            setIndicators(data.indicators);
+            if (data.syncConfig?.activePeriod) {
+              setActivePeriod(data.syncConfig.activePeriod);
+            } else {
+              setActivePeriod(getDefaultPeriodForDate(new Date()));
+            }
+            return;
+          }
+        }
+      } catch {
+        // Fallback to localStorage
+      }
+
+      if (!active) return;
+      try {
+        const savedIndicators = localStorage.getItem('phutho_indicators_2026_v3');
+        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v3');
         if (savedIndicators) {
           const parsed = JSON.parse(savedIndicators);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -41,7 +69,10 @@ export function PublicTvPage() {
       } catch {
         setActivePeriod(getDefaultPeriodForDate(new Date()));
       }
-    });
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const counts = useMemo(() => {

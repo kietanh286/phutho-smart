@@ -84,10 +84,40 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
   const hydratedRef = useRef(false);
 
   useEffect(() => {
-    queueMicrotask(() => {
+    let active = true;
+    (async () => {
       try {
-        const savedIndicators = localStorage.getItem('phutho_indicators_2026');
-        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v2');
+        const res = await fetch('/api/indicators', { cache: 'no-store' });
+        if (res.ok && active) {
+          const data = (await res.json()) as {
+            indicators?: IndicatorItem[];
+            syncConfig?: SyncConfig;
+            backend?: 'redis' | 'file' | 'seed';
+          };
+          if (
+            (data.backend === 'redis' || data.backend === 'file') &&
+            Array.isArray(data.indicators) &&
+            data.indicators.length > 0
+          ) {
+            setIndicators(data.indicators);
+            if (data.syncConfig) {
+              setSyncConfig(data.syncConfig);
+              if (data.syncConfig.activePeriod) {
+                setSelectedPeriod(data.syncConfig.activePeriod);
+              }
+            }
+            hydratedRef.current = true;
+            return;
+          }
+        }
+      } catch {
+        // Fallback to localStorage
+      }
+
+      if (!active) return;
+      try {
+        const savedIndicators = localStorage.getItem('phutho_indicators_2026_v3');
+        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v3');
         if (savedIndicators) {
           const parsed = JSON.parse(savedIndicators);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -110,26 +140,26 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
       } finally {
         hydratedRef.current = true;
       }
-    });
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     if (!hydratedRef.current) return;
     try {
-      localStorage.setItem('phutho_indicators_2026', JSON.stringify(indicators));
+      localStorage.setItem('phutho_indicators_2026_v3', JSON.stringify(indicators));
+      localStorage.setItem('phutho_sync_config_2026_v3', JSON.stringify(syncConfig));
     } catch {
       // Ignore storage quota errors
     }
-  }, [indicators]);
-
-  useEffect(() => {
-    if (!hydratedRef.current) return;
-    try {
-      localStorage.setItem('phutho_sync_config_2026_v2', JSON.stringify(syncConfig));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [syncConfig]);
+    fetch('/api/indicators', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ indicators, syncConfig }),
+    }).catch(() => {});
+  }, [indicators, syncConfig]);
 
   const allUnits = useMemo(() => {
     return Array.from(new Set(indicators.map((i) => i.leadUnit)));
