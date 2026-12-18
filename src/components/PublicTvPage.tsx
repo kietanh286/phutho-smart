@@ -50,8 +50,8 @@ export function PublicTvPage() {
 
       if (!active) return;
       try {
-        const savedIndicators = localStorage.getItem('phutho_indicators_2026_v3');
-        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v3');
+        const savedIndicators = localStorage.getItem('phutho_indicators_2026_v4');
+        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v4');
         if (savedIndicators) {
           const parsed = JSON.parse(savedIndicators);
           if (Array.isArray(parsed) && parsed.length > 0) {

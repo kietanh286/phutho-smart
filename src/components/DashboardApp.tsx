@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   Clock,
   Download,
   FileSpreadsheet,
@@ -11,6 +12,7 @@ import {
   ListChecks,
   LogOut,
   MapPin,
+  Pencil,
   Plus,
   Printer,
   RefreshCw,
@@ -18,6 +20,7 @@ import {
   Send,
   Trash2,
   Tv,
+  X,
 } from 'lucide-react';
 import {
   IndicatorItem,
@@ -81,6 +84,8 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
   const [selectedUnit, setSelectedUnit] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [remindedUnit, setRemindedUnit] = useState<string | null>(null);
+  const [editingUnit, setEditingUnit] = useState<string | null>(null);
+  const [editingFocalName, setEditingFocalName] = useState('');
   const hydratedRef = useRef(false);
 
   useEffect(() => {
@@ -116,8 +121,8 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
 
       if (!active) return;
       try {
-        const savedIndicators = localStorage.getItem('phutho_indicators_2026_v3');
-        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v3');
+        const savedIndicators = localStorage.getItem('phutho_indicators_2026_v4');
+        const savedConfig = localStorage.getItem('phutho_sync_config_2026_v4');
         if (savedIndicators) {
           const parsed = JSON.parse(savedIndicators);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -149,8 +154,8 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
   useEffect(() => {
     if (!hydratedRef.current) return;
     try {
-      localStorage.setItem('phutho_indicators_2026_v3', JSON.stringify(indicators));
-      localStorage.setItem('phutho_sync_config_2026_v3', JSON.stringify(syncConfig));
+      localStorage.setItem('phutho_indicators_2026_v4', JSON.stringify(indicators));
+      localStorage.setItem('phutho_sync_config_2026_v4', JSON.stringify(syncConfig));
     } catch {
       // Ignore storage quota errors
     }
@@ -320,6 +325,28 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
     if (selectedCode === code) {
       setSelectedCode(null);
     }
+  };
+
+  const handleSaveUnitFocalPerson = (unit: string, newFocal: string) => {
+    const clean = newFocal.trim();
+    if (!clean) return;
+    setIndicators((prev) =>
+      prev.map((item) => {
+        if (item.leadUnit !== unit) return item;
+        return {
+          ...item,
+          focalPerson: clean,
+          periodEntries: {
+            ...item.periodEntries,
+            [selectedPeriod]: {
+              ...item.periodEntries[selectedPeriod],
+              updatedBy: clean,
+            },
+          },
+        };
+      })
+    );
+    setEditingUnit(null);
   };
 
   const handleOpenNewPeriod = (period: ReportPeriodKey, deadline: string) => {
@@ -1128,13 +1155,56 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
                 {unitUpdateStats.map((u) => (
                   <div key={u.unit} className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="font-semibold text-slate-900">
                           {u.unit}
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5">
-                          {u.focalPerson}
-                        </div>
+                        {editingUnit === u.unit ? (
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <input
+                              type="text"
+                              value={editingFocalName}
+                              onChange={(e) => setEditingFocalName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleSaveUnitFocalPerson(u.unit, editingFocalName);
+                                } else if (e.key === 'Escape') {
+                                  setEditingUnit(null);
+                                }
+                              }}
+                              autoFocus
+                              className="w-full px-2 py-1 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSaveUnitFocalPerson(u.unit, editingFocalName)}
+                              className="p-1 text-emerald-700 hover:bg-emerald-50 rounded cursor-pointer"
+                              title="Lưu"
+                            >
+                              <Check className="w-4 h-4" strokeWidth={1.75} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingUnit(null)}
+                              className="p-1 text-slate-500 hover:bg-slate-100 rounded cursor-pointer"
+                              title="Hủy"
+                            >
+                              <X className="w-4 h-4" strokeWidth={1.75} />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingUnit(u.unit);
+                              setEditingFocalName(u.focalPerson);
+                            }}
+                            className="inline-flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#0f4c81] mt-0.5 cursor-pointer"
+                          >
+                            <span>{u.focalPerson}</span>
+                            <Pencil className="w-3 h-3 text-slate-400" strokeWidth={1.5} />
+                          </button>
+                        )}
                       </div>
                       {u.missingCount > 0 ? (
                         <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium tabular-nums bg-amber-50 text-amber-900 border border-amber-200">
@@ -1198,7 +1268,58 @@ export function DashboardApp({ onLogout }: { onLogout?: () => void } = {}) {
                         <td className="px-4 py-3 font-medium text-slate-900">
                           {u.unit}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-600">{u.focalPerson}</td>
+                        <td className="px-4 py-3 text-xs text-slate-700">
+                          {editingUnit === u.unit ? (
+                            <div className="flex items-center gap-1.5 max-w-xs">
+                              <input
+                                type="text"
+                                value={editingFocalName}
+                                onChange={(e) => setEditingFocalName(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    handleSaveUnitFocalPerson(u.unit, editingFocalName);
+                                  } else if (e.key === 'Escape') {
+                                    setEditingUnit(null);
+                                  }
+                                }}
+                                autoFocus
+                                className="w-full px-2.5 py-1 text-xs border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0f4c81]/25"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSaveUnitFocalPerson(u.unit, editingFocalName)}
+                                className="p-1 text-emerald-700 hover:bg-emerald-50 rounded cursor-pointer"
+                                title="Lưu"
+                              >
+                                <Check className="w-4 h-4" strokeWidth={1.75} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingUnit(null)}
+                                className="p-1 text-slate-500 hover:bg-slate-100 rounded cursor-pointer"
+                                title="Hủy"
+                              >
+                                <X className="w-4 h-4" strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingUnit(u.unit);
+                                setEditingFocalName(u.focalPerson);
+                              }}
+                              className="group inline-flex items-center gap-1.5 text-left hover:text-[#0f4c81] cursor-pointer"
+                              title="Bấm để sửa tên đầu mối phụ trách"
+                            >
+                              <span>{u.focalPerson}</span>
+                              <Pencil
+                                className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0f4c81]"
+                                strokeWidth={1.5}
+                              />
+                            </button>
+                          )}
+                        </td>
                         <td className="px-4 py-3 text-center font-medium tabular-nums">
                           {u.total}
                         </td>
